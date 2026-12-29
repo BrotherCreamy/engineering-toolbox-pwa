@@ -1,0 +1,73 @@
+# Datum engineering toolbox
+
+An offline-capable web app (PWA) of engineering calculators and standards
+references for mechanical, electrical, civil and building work. Plain HTML,
+CSS and JavaScript: no framework, no build step, no server code.
+
+## What is in it
+
+- Search across every tool, category browsing and recents
+- Favourites that keep the values in the fields, each with its own name
+- Live diagrams drawn from the inputs, in light and dark themes
+- Inputs accept SI suffixes such as `4k7`, `100n` and `2u2`
+- Works with no connection once installed
+
+Tools so far cover circuit simulation, Kirchhoff network solving, filter,
+amplifier and DC-DC converter design, power stage losses, solar sizing, beam
+deflection, section properties, bolt torque, ISO 286 fits, ISO metric threads,
+open channel flow, concrete volume, stairs, rafters, stud walls, pipe fall,
+cable voltage drop and unit conversion. The home page lists what is planned.
+
+## Run it
+
+    python3 -m http.server 8080
+
+Then open http://localhost:8080. Offline caching works on localhost and on
+any HTTPS address.
+
+## Put it online
+
+The app is the repository root, so GitHub Pages can serve it as it is:
+Settings, Pages, Deploy from a branch, pick the branch and `/ (root)`.
+Any other static host works the same way.
+
+To install: on iPhone or iPad use Safari, Share, Add to Home Screen. On
+Android or desktop Chrome or Edge use the install button in the address bar,
+or Preferences inside Datum.
+
+## Layout
+
+    index.html              page shell and design tokens
+    app.css                 styles
+    js/core.js              storage, number formatting, units, calculator page builder
+    js/draw.js              plots, dimension lines and schematic symbols (SVG)
+    js/app.js               routing, home page, search, favourites, offline
+    js/elec-*.js, sim.js    electrical tools and the circuit simulator
+    js/mech.js              mechanical tools and the metric thread table
+    js/civil.js             civil tools
+    js/building.js          carpentry, plumbing and electrical installation
+    js/convert.js           unit converter
+    js/reference.js         ISO 286 fits and ISO metric threads
+    sw.js                   service worker (generated)
+    tools/make-sw.mjs       regenerates sw.js
+
+## Adding or changing a tool
+
+Most tools are a call to `tool({...})` with a list of inputs and a `compute`
+function that returns results and an SVG drawing. Copy a small one, such as
+the pipe fall tool in `js/building.js`, as a starting point.
+
+After changing any app file, regenerate the service worker so installed
+copies update:
+
+    node tools/make-sw.mjs .
+
+## Notes
+
+Datum is an aid, not a substitute for the standards it quotes or for checking
+by a qualified person. Table values are commonly published figures. Confirm
+anything critical against the current edition of the standard, and follow the
+codes that apply where the work is done.
+
+Fonts are IBM Plex Sans, IBM Plex Mono and Barlow Condensed, under the SIL
+Open Font License. The licence texts are in `fonts/`.
