@@ -201,8 +201,10 @@ tool({
       g += SK.dimV(r2(x0 + 3.85 * dd + 16), cy - dd / 2, cy + dd / 2, 'd ' + d + ' mm', 1, undefined, null, null, { e: x0 + 3.85 * dd }) + SK.dimV(r2(x0 - 16), cy - af / 2, cy + af / 2, 'AF ' + m[4], -1, undefined, null, null, { e: x0 });
       const gx = 14, gw = W - 28, gy = 136, X = f => gx + f / Fu * gw;
       g += `<rect class="k-solid" x="${gx}" y="${gy}" width="${gw}" height="14"/><rect class="k-fill2" x="${gx}" y="${gy}" width="${r2(Math.min(F, Fu) / Fu * gw)}" height="14"/>` +
-        `<path class="k-dash" d="M${r2(X(Fp))} ${gy - 8}v30"/>` + SK.txt(X(Fp), gy - 12, 'proof ' + fmt(Fp / 1000, 3) + ' kN') + SK.txt(gx + gw, gy + 32, 'tensile ' + fmt(Fu / 1000, 3) + ' kN', 'end') + SK.txt(gx, gy + 32, 'preload ' + fmt(F / 1000, 3) + ' kN', 'start', 'k-t k-v');
-      const chip = SK.chips(v, [['pct', 'preload'], ['K', 'nut factor K']], gx, gy + 42, gw); g += chip.s;
+        `<path class="k-dash" d="M${r2(X(Fp))} ${gy - 8}v30"/>` + SK.txt(X(Fp), gy - 12, 'proof ' + fmt(Fp / 1000, 3) + ' kN') + SK.txt(gx + gw, gy + 32, 'tensile ' + fmt(Fu / 1000, 3) + ' kN', 'end') + SK.ed(v, 'pct', gx + 6, gy + 36, 'start', 'preload ') + SK.txt(gx + (v._lab && v._lab.pct ? ('preload ' + v._lab.pct).length * CH + 20 : 120), gy + 36, '= ' + fmt(F / 1000, 3) + ' kN', 'start', 'k-t k-v') +
+        /* the nut factor belongs to the turning of the head, so it sits on a turning arrow there */
+        `<path class="k-acc" d="M${r2(x0 + 0.3 * dd - 13)} ${r2(cy + af / 2 + 12)}a13 7 0 0 0 26 0"/>` + SK.arrow(x0 + 0.3 * dd + 12.6, cy + af / 2 + 13, x0 + 0.3 * dd + 13, cy + af / 2 + 9) + SK.ed(v, 'K', x0 + 0.3 * dd + 22, cy + af / 2 + 24, 'start', 'K ');
+      const chip = { h: 14 };
       const warn = v.pct > 100 ? [['bad', 'Preload is above the proof load: the bolt will yield.']] : v.pct > 90 ? [['warn', 'Above 90% of proof load leaves little margin for torque scatter.']] : [];
       return {
         svg: svgWrap(W, 178 + chip.h, g, 'Bolt outline and preload against proof and tensile load'),

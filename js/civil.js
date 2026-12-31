@@ -32,7 +32,9 @@ tool({
         const xb = v.b * s / 2, xt = xb + z * dTot * s, xw = xb + z * y * s, ty = by - dTot * s, wy = by - y * s;
         g = `<path class="k-water" d="M${r2(cx - xw)} ${r2(wy)}L${r2(cx - xb)} ${by}H${r2(cx + xb)}L${r2(cx + xw)} ${r2(wy)}Z"/>` +
           `<path class="k-w" d="M${r2(cx - xt - 30)} ${r2(ty)}H${r2(cx - xt)}L${r2(cx - xb)} ${by}H${r2(cx + xb)}L${r2(cx + xt)} ${r2(ty)}H${r2(cx + xt + 30)}"/><path class="k-acc" d="M${r2(cx - xw)} ${r2(wy)}H${r2(cx + xw)}"/>` +
-          SK.dimH(cx - xb, cx + xb, by + 28, fmt(v.b, 4) + ' m', undefined, v, 'b', { e: by }) + SK.dimV(cx + xt + 46, wy, by, fmt(y, 4) + ' m', 1, undefined, v, 'y', { e: [cx + xw, cx + xb] }) + SK.dimH(cx - xw, cx + xw, ty - 14, 'surface ' + fmt(T, 4) + ' m', undefined, null, null, { e: wy });
+          SK.dimH(cx - xb, cx + xb, by + 28, fmt(v.b, 4) + ' m', undefined, v, 'b', { e: by }) + SK.dimV(cx + xt + 46, wy, by, fmt(y, 4) + ' m', 1, undefined, v, 'y', { e: [cx + xw, cx + xb] }) + SK.dimH(cx - xw, cx + xw, ty - 14, 'surface ' + fmt(T, 4) + ' m', undefined, null, null, { e: wy }) +
+          /* side slope written on the bank it describes */
+          (v.shape === 'trap' ? SK.ed(v, 'z', cx - (xb + xt) / 2 - 10, (by + ty) / 2 + 5, 'end', '1 : ') : '');
       }
       const R = A / P, V = (1 / n) * R ** (2 / 3) * Math.sqrt(S), Q = V * A, Dh = A / T, Fr = T > 0 ? V / Math.sqrt(9.80665 * Dh) : 0;
       const regime = Fr < 0.95 ? ['good', 'Subcritical (tranquil)'] : Fr > 1.05 ? ['warn', 'Supercritical (rapid)'] : ['warn', 'Near critical'];
@@ -42,7 +44,7 @@ tool({
       const out = [{ l: 'Flow rate', v: Q, dim: 'flow', unit: 'L/s', hl: true }, { l: 'Velocity', v: V, dim: 'vel', unit: 'm/s', hl: true }, { l: 'Froude number', v: Fr }, { l: 'Flow regime', t: `<span class="pill ${regime[0]}">${regime[1]}</span>` },
         { h: 'Section' }, { l: 'Flow area', v: A, dim: 'area', unit: 'm²' }, { l: 'Wetted perimeter', v: P, dim: 'len', unit: 'm' }, { l: 'Hydraulic radius', v: R, dim: 'len', unit: 'm' }, { l: 'Surface width', v: T, dim: 'len', unit: 'm' }];
       if (full !== null) out.push({ h: 'Pipe' }, { l: 'Capacity flowing full', v: full, dim: 'flow', unit: 'L/s' }, { l: 'Share of full capacity', v: Q / full * 100, u: '%' }, { l: 'Depth / diameter', v: y / v.D * 100, u: '%' });
-      const chip = SK.chips(v, [['z', 'side slope z'], ['S', 'bed slope'], ['n', 'n']], 12, H, W - 24);
+      const chip = SK.chips(v, [['S', 'bed slope'], ['n', 'roughness n']], 12, H, W - 24);
       return { svg: svgWrap(W, H + chip.h, g + chip.s, 'Channel cross-section with water level', 'grid'), out, warn,
         note: 'V = (1/n) · R^(2/3) · S^(1/2), uniform flow in SI units. Roughness values are typical mid-range figures; a circular pipe carries its maximum flow at about 94% depth, slightly more than when full.' };
     }
@@ -78,7 +80,8 @@ tool({
         g = `<path class="k-fill" d="M${x0} ${y0}h${l}v${hh}h${-l}z"/><path class="k-fill" d="M${x0} ${y0}l${dx} ${-dy}h${l}l${-dx} ${dy}z"/><path class="k-fill" d="M${x0 + l} ${y0}l${dx} ${-dy}v${hh}l${-dx} ${dy}z"/>` +
           SK.dimH(x0, x0 + l, y0 + hh + 28, fmt(v.L, 4) + ' m', undefined, v, 'L', { e: y0 + hh }) + SK.dimA(x0 + l, y0 + hh, x0 + l + dx, y0 + hh - dy, 16, fmt(v.W, 4) + ' m', v, 'W') + SK.dimV(x0 - 18, y0, y0 + hh, fmt(t * 1000, 4) + ' mm', -1, undefined, v, v.shape === 'slab' ? 'T' : 'H', { e: x0 });
       }
-      const chip = SK.chips(v, [['N', 'how many'], ['waste', 'waste'], ['rho', 'density'], ['bag', 'bag yield']], 12, gh, Wd - 24);
+      g += SK.ed(v, 'N', Wd - 14, 24, 'end', '× ');
+      const chip = SK.chips(v, [['waste', 'waste'], ['rho', 'density'], ['bag', 'bag yield']], 12, gh, Wd - 24);
       return {
         svg: svgWrap(Wd, gh + chip.h, g + chip.s, 'Concrete element', 'grid'),
         out: [{ l: 'Volume to order', v: tot, dim: 'vol', unit: 'm³', hl: true }, { l: 'Net volume', v: net, dim: 'vol', unit: 'm³' }, { l: 'Mass', v: tot * v.rho, dim: 'mass', unit: 't' }, { l: 'Premix bags', v: Math.ceil(tot / v.bag - 1e-9), hl: true }],

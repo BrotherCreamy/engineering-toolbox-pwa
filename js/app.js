@@ -140,11 +140,14 @@ function renderTool(t, af) {
   curTool = t; curFav = af ? af.k : null; favForm = null;
   store.set('recent', [t.id, ...store.get('recent', []).filter(x => x !== t.id)].slice(0, 8));
   main.innerHTML = `<div class="wrap"><div class="thead"><a class="iconbtn back" href="#cat-${t.cat}" aria-label="Back to ${catName(t.cat)}">${BACK}</a>
-    <div class="tt"><div class="eyebrow"><a href="#cat-${t.cat}">${catName(t.cat)}</a> / ${esc(t.sub)}${t.ref ? ' / Reference' : ''}${t.std ? ' / ' + esc(t.std) : ''}</div><h1>${esc(t.name)}</h1><p>${esc(t.desc)}</p></div></div>
+    <div class="tt"><div class="eyebrow"><a href="#cat-${t.cat}">${catName(t.cat)}</a> / ${esc(t.sub)}${t.ref ? ' / Reference' : ''}${t.std ? ' / ' + esc(t.std) : ''}</div><h1>${esc(t.name)}</h1><p>${esc(t.desc)}</p></div>
+    <div class="undo"><button type="button" class="iconbtn" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)">${UNDO}</button><button type="button" class="iconbtn" id="redo" aria-label="Redo" title="Redo (Ctrl+Y)">${REDO}</button></div></div>
     <div class="favbar" id="favbar"></div><div id="tool"></div></div>`;
   const root = $('#tool');
+  histOf(stateKey(t.id)); histBase = true;
   try { if (t.spec) calcPage(root, t); else cleanup = t.render(root) || null; }
   catch (e) { root.innerHTML = `<div class="msg bad">This tool failed to load: ${esc(e.message)}</div>`; }
+  histBase = false; paintUndo();
   if (af && af.state == null) { af.state = clone(store.get(stateKey(t.id), null)); store.set('favs', favs()); }
   paintFavBar();
   /* keep the "values changed" marker in step with the fields */
@@ -175,6 +178,32 @@ function applyTheme() {
 }
 /* redraw the current view after a change to favourites, keeping the scroll position */
 function redraw() { const y = main.scrollTop; route(); main.scrollTop = y; }
+
+/* ---------- undo and redo for the open tool ---------- */
+const ICO = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const UNDO = ICO('M8 4L3 9l5 5M3 9h11a5.5 5.5 0 0 1 0 11h-3'), REDO = ICO('M16 4l5 5-5 5M21 9H10a5.5 5.5 0 0 0 0 11h3');
+function paintUndo() {
+  const u = $('#undo'), r = $('#redo'); if (!u || !curTool) return;
+  const h = HIST[stateKey(curTool.id)];
+  u.disabled = !(h && h.undo.length); r.disabled = !(h && h.redo.length);
+}
+onHist = () => { clearTimeout(paintUndo.t); paintUndo.t = setTimeout(paintUndo, 0); };
+function undoRedo(dir) {
+  if (!curTool || !$('#undo')) return false;
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  if (!histStep(stateKey(curTool.id), dir)) return false;
+  booting = true;                /* redraw this page as it is, without reloading a favourite's saved values */
+  redraw(); return true;
+}
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase(), dir = k === 'z' ? (e.shiftKey ? 1 : -1) : k === 'y' ? 1 : 0;
+  if (!dir || !curTool || !$('#undo')) return;
+  const el = e.target;
+  if (el && el.closest && (el.closest('header') || el.closest('#favbar'))) return;   /* search and naming boxes keep their own undo */
+  e.preventDefault(); undoRedo(dir);
+});
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#undo, #redo'); if (b && !b.disabled) undoRedo(b.id === 'undo' ? -1 : 1); });
 function route() {
   if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
   let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {}

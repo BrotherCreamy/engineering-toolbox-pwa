@@ -37,19 +37,20 @@ function dcdcTool(topo, name, desc, def) {
         /* waveform: two periods */
         const T = 1 / f, lo = Math.max(Ival, 0), pts = [[0, lo], [D * T, Ipk], [T, lo], [T + D * T, Ipk], [2 * T, lo]];
         SK.W = 330; SK.xmap = [[40, 22], [44, 26], [150, 102], [180, 118], [290, 196], [300, 204], [400, 262], [404, 266]];
-        const lv = eng(L, 'H'), sch = buck
-          ? SK.term(40, 60, 'Vin', 'middle') + SK.part('sw', 44, 60, 150, 60, 'Q') + SK.dot(150, 60) + SK.part('l', 150, 60, 290, 60, 'L', lv) + SK.dot(290, 60) + SK.wire(290, 60, 400, 60) + SK.term(404, 60, 'Vout', 'middle') +
-            SK.part('d', 150, 150, 150, 60, 'D') + SK.part('c', 290, 60, 290, 150, 'Cout') + SK.wire(150, 150, 290, 150) + SK.gnd(220, 150)
+        /* the inductor's box shows the value in use; with nothing chosen it shows the suggested one */
+        const lv = eng(L, 'H'), Led = (x, y, an = 'middle') => SK.ed(v, 'Ls', x, y, an, '', lv, lv), sch = buck
+          ? SK.term(40, 60) + SK.part('sw', 44, 60, 150, 60) + SK.dot(150, 60) + SK.part('l', 150, 60, 290, 60, 'L') + Led(220, 87) + SK.dot(290, 60) + SK.wire(290, 60, 400, 60) + SK.term(404, 60) +
+            SK.part('d', 150, 150, 150, 60, '', eng(Vd, 'V'), v, 'Vd') + SK.part('c', 290, 60, 290, 150, 'Cout') + SK.wire(150, 150, 290, 150) + SK.gnd(220, 150)
           : boost
-            ? SK.term(40, 60, 'Vin', 'middle') + SK.part('l', 44, 60, 180, 60, 'L', lv) + SK.dot(180, 60) + SK.part('d', 180, 60, 300, 60, 'D') + SK.dot(300, 60) + SK.wire(300, 60, 400, 60) + SK.term(404, 60, 'Vout', 'middle') +
-              SK.part('sw', 180, 60, 180, 150, 'Q') + SK.part('c', 300, 60, 300, 150, 'Cout') + SK.wire(180, 150, 300, 150) + SK.gnd(240, 150)
-            : SK.term(40, 60, 'Vin', 'middle') + SK.part('sw', 44, 60, 180, 60, 'Q') + SK.dot(180, 60) + SK.part('d', 300, 60, 180, 60, 'D') + SK.dot(300, 60) + SK.wire(300, 60, 400, 60) + SK.term(404, 60, '−Vout', 'middle') +
-              SK.part('l', 180, 60, 180, 150, 'L', lv) + SK.part('c', 300, 60, 300, 150, 'Cout') + SK.wire(180, 150, 300, 150) + SK.gnd(240, 150);
+            ? SK.term(40, 60) + SK.part('l', 44, 60, 180, 60) + Led(112, 87) + SK.dot(180, 60) + SK.part('d', 180, 60, 300, 60, 'D', eng(Vd, 'V'), v, 'Vd') + SK.dot(300, 60) + SK.wire(300, 60, 400, 60) + SK.term(404, 60) +
+              SK.part('sw', 180, 60, 180, 150) + SK.part('c', 300, 60, 300, 150, 'Cout') + SK.wire(180, 150, 300, 150) + SK.gnd(240, 150)
+            : SK.term(40, 60) + SK.part('sw', 44, 60, 180, 60) + SK.dot(180, 60) + SK.part('d', 300, 60, 180, 60, 'D', eng(Vd, 'V'), v, 'Vd') + SK.dot(300, 60) + SK.wire(300, 60, 400, 60) + SK.term(404, 60) +
+              SK.part('l', 180, 60, 180, 150) + Led(207, 110, 'start') + SK.part('c', 300, 60, 300, 150, 'Cout') + SK.wire(180, 150, 300, 150) + SK.gnd(240, 150);
         SK.xmap = null;
-        const chip = SK.chips(v, [['f', 'f'], ['r', 'ripple'], ['dV', 'ΔVout'], ['Vd', 'Vdiode'], ['Ls', 'L (0 = auto)']], 12, 176, 306);
-        const live = SK.ed(v, 'Vin', 26, 114, 'middle') + SK.ed(v, 'Vo', 296, 92, 'middle') + SK.ed(v, 'Io', 296, 118, 'middle') + SK.txt(296, 140, 'load', 'middle') + chip.s;
+        const chip = SK.group(v, 'switching', [['f', 'at'], ['r', 'inductor ripple']], 12, 182, 306, buck ? [64, 66] : boost ? [108, 105] : [72, 66]);
+        const live = SK.ed(v, 'Vin', 26, 46, 'middle', 'Vin ') + SK.ed(v, 'Vo', 300, 46, 'middle', buck || boost ? 'Vout ' : '−Vout ') + SK.ed(v, 'dV', (buck ? 196 : 204) + 23, 120, 'start', 'ΔV ') + SK.ed(v, 'Io', 300, 86, 'middle', 'load ') + chip.s;
         return {
-          svg: [svgWrap(330, 176 + chip.h, sch + live, name + ' power stage'),
+          svg: [svgWrap(330, 182 + chip.h, sch + live, name + ' power stage'),
             plotSVG({ series: [{ pts, name: 'Inductor current, A', area: true }, { pts: [[0, IL], [2 * T, IL]], name: 'Average' }], xl: 'Time', xfmt: t => eng(t, 's', 3), ymin: 0, h: 210 })],
           out: [{ l: 'Duty cycle', v: D * 100, u: '%', hl: true }, { l: v.Ls > 0 ? 'Inductor (chosen)' : 'Inductor (suggested, E12)', v: L, eng: 'H', hl: true }, { l: 'Minimum inductance for target ripple', v: Lmin, eng: 'H' },
             { l: 'Output capacitance, minimum', v: Cmin, eng: 'F', hl: true }, { l: 'Output capacitor ESR, maximum', v: esr, eng: 'Ω' },
@@ -105,8 +106,11 @@ tool({
       const node = (x, lab) => `<circle class="k-solid" cx="${x}" cy="${ty}" r="5"/>` + SK.txt(x, ty + 22, lab);
       g += SK.txt(14, y0 + 6, 'Thermal path, high-side FET', 'start', '') + node(xj, 'Junction') + SK.txt(xj, ty + 38, fmt(Ths, 3) + ' °C', 'middle', 'k-t k-v') + SK.part('r', xj + 5, ty, xc - 5, ty) + SK.ed(v, 'Rjc', (xj + xc) / 2, ty - 16) +
         node(xc, 'Case') + SK.txt(xc, ty + 38, fmt(v.Ta + Phs * v.Rca, 3) + ' °C', 'middle', 'k-t k-v') + SK.part('r', xc + 5, ty, xa - 5, ty) + SK.ed(v, 'Rca', (xc + xa) / 2, ty - 16) + node(xa, 'Ambient') + SK.ed(v, 'Ta', xa, ty + 42);
-      const chip = SK.chips(v, [['V', 'bus'], ['I', 'load'], ['D', 'duty'], ['f', 'f'], ['Rds', 'Rds(on)'], ['Vsd', 'Vsd'], ['td', 'dead time'], ['Qrr', 'Qrr'], ['Qsw', 'Qsw'], ['Ig', 'Igate'], ['Qg', 'Qg'], ['Vg', 'Vgate'], ['Tj', 'Tj limit']], 12, ty + 60, W - 24);
-      g += chip.s;
+      g += SK.ed(v, 'Tj', xj, ty + 62, 'middle', 'max ');
+      const c1 = SK.group(v, 'bridge', [['V', 'bus'], ['I', 'load'], ['D', 'duty'], ['f', 'at']], 12, ty + 78, W - 24);
+      const c2 = SK.group(v, 'each FET', [['Rds', 'Rds(on)'], ['Qsw', 'Qsw'], ['Qg', 'Qg'], ['Vsd', 'body diode'], ['Qrr', 'Qrr']], 12, ty + 78 + c1.h + 4, W - 24);
+      const c3 = SK.group(v, 'gate driver', [['Vg', 'drive'], ['Ig', 'peak'], ['td', 'dead time']], 12, ty + 78 + c1.h + c2.h + 8, W - 24);
+      const chip = { h: 18 + c1.h + c2.h + c3.h + 8 }; g += c1.s + c2.s + c3.s;
       const warn = [];
       if (Math.max(Ths, Tls) > v.Tj) warn.push(['bad', `Junction temperature exceeds the ${fmt(v.Tj)} °C limit. ${RcaMax > 0 ? 'Case-to-ambient resistance must be ' + fmt(RcaMax, 3) + ' °C/W or lower.' : 'No heatsink can fix this: reduce losses with a lower Rds(on), faster gate drive or lower frequency.'}`]);
       else warn.push(['good', `Junctions stay ${fmt(v.Tj - Math.max(Ths, Tls), 3)} °C below the limit.`]);
@@ -162,7 +166,8 @@ tool({
       const c1 = SK.chips(v, [['Wp', 'panel'], ['Voc', 'Voc'], ['Isc', 'Isc'], ['tc', 'tc'], ['Tmin', 'coldest'], ['psh', 'sun'], ['der', 'eff.']], gx, 42, W - gx - 10);
       const yb = 46 + Math.max(nr * 21, c1.h) + 26, bwd = Math.min(104, (W - 28 - 32) / 3), gap = (W - 28 - 3 * bwd) / 2;
       const box = (i, t1, t2) => { const x = 14 + i * (bwd + gap); return `<rect class="k-solid" x="${r2(x)}" y="${yb}" width="${r2(bwd)}" height="52" rx="3"/>` + SK.txt(x + bwd / 2, yb + 21, t1, 'middle', '') + SK.txt(x + bwd / 2, yb + 40, t2, 'middle', 'k-t k-v') + (i ? SK.arrow(x - gap + 2, yb + 26, x - 2, yb + 26, 'k-w') : ''); };
-      const c2 = SK.chips(v, [['Vmax', 'max PV'], ['days', 'autonomy'], ['dod', 'DoD'], ['Pk', 'peak load']], 14, yb + 60, W - 28);
+      const bxc = i => 14 + i * (bwd + gap) + bwd / 2;
+      const c2 = { s: SK.ed(v, 'Vmax', bxc(0), yb + 74, 'middle', '≤ ') + SK.ed(v, 'days', bxc(1), yb + 74, 'middle', 'days ') + SK.ed(v, 'dod', bxc(1), yb + 99, 'middle', 'use ') + SK.ed(v, 'Pk', bxc(2), yb + 74, 'middle', 'peak '), h: 50 };
       const by = yb + 60 + c2.h + 14, sc = (W - 232) / Math.max(prod, v.E);
       g += SK.txt(14, 16, `${s} in series × ${p} parallel`, 'start') + SK.txt(14, 33, eng(arr, 'W', 3) + ' array', 'start', 'k-t k-v') + c1.s +
         SK.arrow(14 + bwd / 2, yb - 22, 14 + bwd / 2, yb - 3, 'k-w') + box(0, 'Controller', '≥ ' + eng(Icc * 1.25, 'A', 2)) + box(1, 'Battery ' + Vb + ' V', eng(batAh, 'Ah', 3)) + box(2, 'Inverter', '≥ ' + eng(v.Pk * 1.25, 'W', 2)) + c2.s +

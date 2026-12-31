@@ -9,11 +9,40 @@ let saveTimer = 0;
 const store = {
   get: (k, d) => (k in MEM ? MEM[k] : d),
   set(k, v) {
-    MEM[k] = v;
+    if (histOn(k)) histNote(k, v);
+    MEM[k] = v; store.save();
+  },
+  del(k) { delete MEM[k]; store.save(); },
+  save() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(MEM)); } catch (e) {} }, 120);
   }
 };
+
+/* ---------- undo and redo ----------
+   Every change to a tool's saved values (keys in.<tool>, and sim for the circuit simulator) is recorded for this session,
+   one history per tool. Changes that arrive in quick succession, such as a drag or typing one number, count as one step.
+   A snapshot is the JSON text of the values; 'null' stands for "nothing saved yet", which is the tool's defaults. */
+const HIST = {};
+let histBase = false;            /* true while a page is rendering: what it saves then is the starting point, not a change */
+let onHist = null;               /* called after the history changes, so the undo and redo buttons can update */
+const histOn = k => k === 'sim' || k.startsWith('in.');
+const histOf = k => HIST[k] || (HIST[k] = { undo: [], redo: [], cur: k in MEM ? JSON.stringify(MEM[k]) : 'null', t: 0 });
+function histNote(k, v) {
+  const h = histOf(k), now = JSON.stringify(v);
+  if (now === h.cur) return;
+  if (!histBase) { if (Date.now() - h.t > 600) { h.undo.push(h.cur); if (h.undo.length > 200) h.undo.shift(); } h.redo.length = 0; h.t = Date.now(); }
+  h.cur = now;
+  if (onHist) onHist();
+}
+/* step back (dir -1) or forward (dir 1). Puts the snapshot in the store and returns true; the caller redraws the page. */
+function histStep(k, dir) {
+  const h = HIST[k], from = h && (dir < 0 ? h.undo : h.redo); if (!from || !from.length) return false;
+  (dir < 0 ? h.redo : h.undo).push(h.cur); h.cur = from.pop(); h.t = 0;
+  if (h.cur === 'null') store.del(k); else { MEM[k] = JSON.parse(h.cur); store.save(); }
+  if (onHist) onHist();
+  return true;
+}
 
 /* ---------- small helpers ---------- */
 const $ = (s, e = document) => e.querySelector(s);

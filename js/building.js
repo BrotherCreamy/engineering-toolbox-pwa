@@ -54,12 +54,12 @@ tool({
     compute(v) {
       if (v.pitch >= 85) throw new Error('pitch must be below 85 degrees');
       const p = v.pitch * Math.PI / 180, run = v.span / 2 - v.ridge / 2, rise = run * Math.tan(p), raf = run / Math.cos(p), tail = v.eave / Math.cos(p), tot = raf + tail;
-      const W = DW(560), H = 246, wTot = v.span + 2 * v.eave, hTot = (v.span / 2 + v.eave) * Math.tan(p), s = Math.min((W - 50) / wTot, 110 / Math.max(hTot, 0.01)), cx = W / 2, yp = 170; SK.W = W;
+      const W = DW(560), H = 252, wTot = v.span + 2 * v.eave, hTot = (v.span / 2 + v.eave) * Math.tan(p), s = Math.min((W - 50) / wTot, 110 / Math.max(hTot, 0.01)), cx = W / 2, yp = 170; SK.W = W;
       const hx = v.span / 2 * s, ex = hx + v.eave * s, top = yp - v.span / 2 * Math.tan(p) * s, ey = yp + v.eave * Math.tan(p) * s;
       const g = `<path class="k-solid" d="M${r2(cx - hx)} ${yp}v46h8v-46zM${r2(cx + hx - 8)} ${yp}v46h8v-46z"/><path class="k-acc" d="M${r2(cx - ex)} ${r2(ey)}L${cx} ${r2(top)}L${r2(cx + ex)} ${r2(ey)}"/><path class="k-dash" d="M${r2(cx - hx)} ${yp}H${r2(cx + hx)}M${cx} ${r2(top)}V${yp}"/>` +
-        SK.dimH(cx - hx, cx + hx, yp + 66, 'span ' + fmt(v.span, 4) + ' m', undefined, v, 'span', { e: yp + 46 }) + SK.txt(14, 35, 'rise ' + fmt(rise * 1000, 4) + ' mm', 'start') +
+        SK.dimH(cx - hx, cx + hx, yp + 72, 'span ' + fmt(v.span, 4) + ' m', undefined, v, 'span', { e: yp + 46 }) + SK.dimH(cx - ex, cx - hx, yp + 72, '', undefined, v, 'eave', { e: [ey, yp + 46] }) + SK.ed(v, 'ridge', cx + 10, top - 2, 'start', 'ridge ') + SK.txt(14, 35, 'rise ' + fmt(rise * 1000, 4) + ' mm', 'start') +
         SK.txt(14, 18, 'rafter ' + fmt(raf * 1000, 5) + ' mm', 'start', 'k-t k-v') + SK.ed(v, 'pitch', cx - hx + 34, yp - 9, 'start');
-      const chip = SK.chips(v, [['eave', 'eave'], ['ridge', 'ridge'], ['len', 'building']], 12, H, W - 24);
+      const chip = SK.chips(v, [['len', 'building length']], 12, H, W - 24);
       return {
         svg: svgWrap(W, H + chip.h, g + chip.s, 'Gable roof cross-section', 'grid'),
         out: [{ l: 'Rafter length, ridge to wall plate', v: raf, dim: 'len', unit: 'mm', hl: true }, { l: 'Eave tail length', v: tail, dim: 'len', unit: 'mm' }, { l: 'Total rafter length', v: tot, dim: 'len', unit: 'mm', hl: true },
@@ -120,7 +120,7 @@ tool({
       const N = v.gk === 'c' ? v.N : +v.gk, fall = v.run / N, W = DW(560), H = 184, xa = 44, xb = W - 44, ya = 70, yb = 120;
       const g = `<path class="k-fill" d="M${xa} ${ya - 9}L${xb} ${yb - 9}v18L${xa} ${ya + 9}Z"/><path class="k-dash" d="M${xa} ${ya + 9}H${xb + 26}"/>` + SK.dimV(xb + 20, ya + 9, yb + 9, '', 1, undefined, null, null, { e: [null, xb] }) + SK.txt(xb + 30, ya - 6, 'fall ' + fmt(fall * 1000, 4) + ' mm', 'end', 'k-t k-v') +
         SK.dimH(xa, xb, 166, fmt(v.run, 4) + ' m', undefined, v, 'run', { e: [ya + 9, yb + 9] }) + SK.ed(v, 'il', xa, ya - 18, 'middle', 'IL ') + SK.txt(xb + 8, yb + 30, 'IL ' + fmt(v.il - fall, 6) + ' m', 'end', 'k-t k-v') + SK.arrow(xa + (xb - xa) * 0.4, ya + 20, xa + (xb - xa) * 0.56, ya + 28, 'k-w');
-      SK.W = W; const chip = SK.chips(v, [['N', 'grade 1 in']], 12, H, W - 24);
+      SK.W = W; const chip = { s: SK.ed(v, 'N', (xa + xb) / 2, (ya + yb) / 2 - 22, 'middle', '1 in ', '1 in ' + N), h: 0 };
       return {
         svg: svgWrap(W, H + chip.h, g + chip.s, 'Pipe laid to grade, fall exaggerated', 'grid'), cap: 'Fall is exaggerated in the sketch.',
         out: [{ l: 'Total fall', v: fall, dim: 'len', unit: 'mm', hl: true }, { l: 'Invert level at the low end', v: v.il - fall, dim: 'len', unit: 'm', hl: true }, { l: 'Grade', v: 100 / N, u: '%' }, { l: 'Fall per metre', v: 1000 / N, u: 'mm/m' }, { l: 'Angle', v: Math.atan(1 / N) * 180 / Math.PI, u: '°' }],
@@ -158,7 +158,7 @@ tool({
       warn.push(ok ? ['good', `${fmt(pct, 3)}% is inside the ${fmt(v.lim, 3)}% you allowed.`] : ['bad', `${fmt(pct, 3)}% is over the ${fmt(v.lim, 3)}% you allowed. ${best ? 'Go up to ' + best + ' mm² or shorten the run.' : 'No size up to 120 mm² is enough: raise the voltage, split the load or shorten the run.'}`]);
       if (v.A >= 35 && v.sys !== 'dc') warn.push(['warn', 'From about 35 mm² up, cable reactance adds noticeably to the drop on AC. Treat this figure as a low estimate and confirm with the cable tables.']);
       const W = DW(520), xl = 14, xr = W - 110, mid = W / 2; SK.W = W;
-      const chip = SK.chips(v, [['T', 'conductor temp'], ['lim', 'drop allowed']], 12, 180, W - 24);
+      const chip = { s: SK.ed(v, 'lim', xr + 96, 141, 'end', 'drop ≤ ') + SK.ed(v, 'T', mid, 194, 'middle', 'conductor at '), h: 22 };
       const g = `<rect class="k-solid" x="${xl}" y="50" width="96" height="70" rx="3"/>` + SK.txt(xl + 48, 78, 'Supply', 'middle', '') + SK.ed(v, 'V', xl + 48, 104, 'middle') +
         `<rect class="k-solid" x="${xr}" y="50" width="96" height="70" rx="3"/>` + SK.txt(xr + 48, 78, 'Load', 'middle', '') + SK.txt(xr + 48, 102, eng(v.V - Vd, 'V', 4), 'middle', 'k-t k-v') +
         SK.wire(xl + 96, 68, xr, 68) + SK.wire(xl + 96, 102, xr, 102) + (v.sys === '3' ? SK.wire(xl + 96, 85, xr, 85) : '') + SK.arrow(mid - 28, 56, mid + 28, 56) + SK.ed(v, 'I', mid, 44, 'middle') +

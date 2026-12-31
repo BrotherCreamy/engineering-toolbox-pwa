@@ -108,6 +108,10 @@ details.road summary{cursor:pointer;font:600 18px var(--f-display);letter-spacin
 .thead{display:flex;align-items:flex-start;gap:12px;border-bottom:1px solid var(--ink);padding-bottom:10px}
 .thead .back{margin-top:2px}
 .thead .tt{flex:1;min-width:0}
+.thead .undo{display:flex;gap:2px;flex:none;margin-top:2px}
+.thead .undo .iconbtn{border-color:var(--line)}
+.thead .undo .iconbtn:disabled{opacity:.35;cursor:default;border-color:transparent}
+@media (max-width:560px){.thead .undo .iconbtn{width:36px;height:36px}}
 .thead .eyebrow{font:500 12px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
 .thead .eyebrow a{text-decoration:none}
 .thead h1{font:600 clamp(28px,5vw,40px)/1 var(--f-display);letter-spacing:.03em;text-transform:uppercase;margin:2px 0 4px}

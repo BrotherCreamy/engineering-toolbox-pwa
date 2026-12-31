@@ -86,13 +86,28 @@ const SK = {
   },
   /* A boxed, tappable value bound to input k. Falls back to plain text (alt) when that input is not on show.
      y is the text baseline; the box runs from y - 15 to y + 6. */
-  ed(v, k, x, y, anchor = 'middle', pre = '', alt) {
+  ed(v, k, x, y, anchor = 'middle', pre = '', alt, shown) {
     x = SK.mx(x);
     if (!(v && v._lab && k in v._lab)) return `<text x="${r2(x)}" y="${r2(y)}" text-anchor="${anchor}" class="k-t k-v">${alt !== undefined ? alt : pre + fmt(v[k])}</text>`;
-    const lab = pre + v._lab[k], w = lab.length * CH + 12, h = 21;
+    const lab = shown !== undefined ? shown : pre + v._lab[k], w = lab.length * CH + 12, h = 21;
     let bx = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w + 6 : x - 6;
     const sh = bx < 2 ? 2 - bx : SK.W && bx + w > SK.W - 2 ? SK.W - 2 - bx - w : 0; bx += sh; x += sh;
     return `<g class="k-edg" data-k="${k}" tabindex="0" role="button" aria-label="Edit ${esc(lab)}"><rect class="k-edb" x="${r2(bx)}" y="${r2(y - 15)}" width="${r2(w)}" height="${h}" rx="3"/><text x="${r2(x)}" y="${r2(y)}" text-anchor="${anchor}" class="k-ed">${esc(lab)}</text></g>`;
+  },
+  /* A titled set of boxed values tied by a leader line to the part of the drawing they belong to (from = [x, y] on that part).
+     For properties with no geometry of their own, such as an op-amp's datasheet figures. Returns { s, h }. */
+  group(v, title, items, x, y, maxW, from) {
+    const keep = SK.xmap; SK.xmap = null;
+    const tw = title.length * CH + 10; let cx = x + tw, cy = y + 15, s = '';
+    for (const [k, pre] of items) {
+      if (!(v._lab && k in v._lab)) continue;
+      const w = (pre + (pre ? ' ' : '') + v._lab[k]).length * CH + 12;
+      if (cx > x + tw && cx + w > x + maxW) { cx = x + tw; cy += 27; }
+      s += SK.ed(v, k, cx + 6, cy, 'start', pre ? pre + ' ' : ''); cx += w + 8;
+    }
+    SK.xmap = keep; if (!s) return { s: '', h: 0 };
+    const h = cy - y + 12, ly = from && from[1] > y ? y + h - 4 : y + 2;      /* the leader runs straight up or down to the nearer edge of the set */
+    return { s: SK.txt(x, y + 15, title, 'start', 'k-t') + (from ? `<path class="k-dim" d="M${r2(from[0])} ${r2(from[1])}V${r2(ly)}"/><circle class="k-dimf" cx="${r2(from[0])}" cy="${r2(from[1])}" r="2"/>` : '') + s, h };
   },
   /* A wrapped row of boxed values for inputs that have no natural place in the drawing. items: [[k, 'short name'], ...].
      Returns { s, h }: the markup and the height used. Inputs that are not on show are skipped. */
