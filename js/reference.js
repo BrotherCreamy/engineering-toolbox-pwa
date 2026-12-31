@@ -77,7 +77,7 @@ tool({
       const dx1 = W - 96, dx2 = W - 34, room = dx1 - 34 - 40, zw = Math.min(96, (room - 12) / 2), zg = Math.min(40, room - 2 * zw), zx = 40 + (room - 2 * zw - zg) / 2;
       const zone = (x, dv, cls, lab) => `<rect class="${cls}" x="${r2(x)}" y="${r2(Y(dv[0]))}" width="${r2(zw)}" height="${r2(Math.max(2, (dv[0] - dv[1]) * sc))}"/>` + SK.txt(x + zw / 2, Y(dv[0]) - 6, sg(dv[0]), 'middle', 'k-t k-v') + SK.txt(x + zw / 2, Y(dv[1]) + 15, sg(dv[1]), 'middle', 'k-t k-v') + SK.txt(x + zw / 2, 24, lab, 'middle', '');
       const leadr = d => `<path class="k-dash" d="M${r2(zx)} ${r2(Y(d))}H${W - 22}"/>`;
-      const span = (x, a, b, t, c) => SK.dimV(x, Math.min(Y(a), Y(b)), Math.max(Y(a), Y(b)), '') + SK.txt(x, 24, t, 'middle', '') + SK.txt(x, 234, fmt(Math.abs(c), 4) + ' µm', 'middle', 'k-t k-v') + SK.txt(x, 250, c >= 0 ? 'gap' : 'overlap', 'middle');
+      const span = (x, a, b, t, c) => SK.dimV(x, Math.min(Y(a), Y(b)), Math.max(Y(a), Y(b)), '', 1, undefined, null, null, { e: null }) + SK.txt(x, 24, t, 'middle', '') + SK.txt(x, 234, fmt(Math.abs(c), 4) + ' µm', 'middle', 'k-t k-v') + SK.txt(x, 250, c >= 0 ? 'gap' : 'overlap', 'middle');
       const g1 = leadr(H[0]) + leadr(H[1]) + leadr(S[0]) + leadr(S[1]) + `<path class="k-thin" d="M26 ${r2(Y(0))}H${W - 14}"/>` + SK.txt(20, Y(0) + 4, '0', 'end') +
         zone(zx, H, 'k-fill', 'Hole ' + v.hl + v.hg) + zone(zx + zw + zg, S, 'k-fill2', 'Shaft ' + v.sl + v.sg) +
         span(dx1, H[0], S[1], 'loosest', cmax) + span(dx2, H[1], S[0], 'tightest', cmin) + SK.ed(v, 'size', 14, 248, 'start', 'nominal ');
@@ -147,7 +147,7 @@ tool({
       const xe = x0 + 3.875 * u, lx = xe + 26, g = `<path class="k-fill" d="${path}L${r2(xe)} ${r2(yN)}V${r2(yN + 44)}H${r2(x0 - 0.125 * u)}Z"/>` +
         `<path class="k-dash" d="M10 ${yM}H${r2(lx - 6)}M10 ${r2(y2)}H${r2(lx - 6)}M10 ${r2(yN)}H${r2(lx - 6)}"/>` +
         SK.txt(lx, yM - 2, 'major ' + fmt(d, 5), 'start') + SK.txt(lx, y2 + 5, 'pitch ' + fmt(t.d2, 5), 'start') + SK.txt(lx, Math.max(yN + 5, y2 + 21), 'minor ' + fmt(t.d1, 5), 'start') +
-        SK.dimH(x0 + 0.25 * u, x0 + 1.25 * u, yM - 20, 'P ' + p) + SK.txt(x0 + 1.75 * u, yN + 30, '60° flanks', 'middle');
+        SK.dimH(x0 + 0.25 * u, x0 + 1.25 * u, yM - 20, 'P ' + p, undefined, null, null, { e: yM }) + SK.txt(x0 + 1.75 * u, yN + 30, '60° flanks', 'middle');
       $('#mt-vis', root).innerHTML = svgWrap(W, yN + 56, g, 'ISO metric thread profile') + `<p class="cap">${name}: basic profile of the external thread, dimensions in mm</p>`;
       const r = (l, v, u, hl) => `<div class="r${hl ? ' hl' : ''}"><div class="l">${l}</div><div class="v"><span>${v}</span>${u ? `<em>${u}</em>` : ''}</div></div>`;
       $('#mt-res', root).innerHTML = `<div class="rlist">${r('Tap drill', fmt(t.tap, 4), 'mm', 1)}${r('Clearance hole, medium', m[3][1], 'mm', 1)}${r('Clearance hole, fine', m[3][0], 'mm')}${r('Clearance hole, coarse', m[3][2], 'mm')}

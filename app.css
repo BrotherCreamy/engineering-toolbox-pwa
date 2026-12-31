@@ -224,7 +224,7 @@ svg .k-badf{fill:var(--bad);fill-opacity:.55;stroke:none}
 svg .k-pm{fill:var(--draw);font-size:12px;font-weight:500}
 svg .k-thin{fill:none;stroke:var(--ink2);stroke-width:1}
 svg .k-dim{fill:none;stroke:var(--ink2);stroke-width:1}
-svg .k-dimd{fill:var(--ink2)}
+svg .k-dimf{fill:var(--ink2);stroke:none}
 svg .k-dash{fill:none;stroke:var(--ink2);stroke-width:1;stroke-dasharray:5 4}
 svg .k-acc{fill:none;stroke:var(--accent);stroke-width:1;stroke-linejoin:round}
 svg .k-accf{fill:var(--accent);stroke:none}

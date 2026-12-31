@@ -108,15 +108,51 @@ const SK = {
     SK.xmap = keep;
     return { s, h: s ? cy - y + 12 : 0 };
   },
-  dimH(x1, x2, y, label, cls = 'k-dim', v, k) {
-    return `<path class="${cls}" d="M${r2(x1)} ${y - 5}v10M${r2(x2)} ${y - 5}v10M${r2(x1)} ${y}H${r2(x2)}M${r2(x1 + 6)} ${y - 3}L${r2(x1)} ${y}L${r2(x1 + 6)} ${y + 3}M${r2(x2 - 6)} ${y - 3}L${r2(x2)} ${y}L${r2(x2 - 6)} ${y + 3}"/>` + (k ? SK.ed(v, k, (x1 + x2) / 2, y - 10, 'middle', '', label) : SK.txt((x1 + x2) / 2, y - 6, label));
+  /* ---- dimensions, drawn the drafting way: thin extension lines running from the object past the dimension line, and
+     slender filled arrowheads that end on them. A span too short to hold its arrowheads gets them outside, pointing in. ---- */
+  _head(x, y, ux, uy) {                              /* arrowhead with its tip at (x, y), pointing along (ux, uy) */
+    const bx = x - ux * 8, by = y - uy * 8;
+    return `M${r2(x)} ${r2(y)}L${r2(bx - uy * 2.4)} ${r2(by + ux * 2.4)}L${r2(bx + uy * 2.4)} ${r2(by - ux * 2.4)}Z`;
   },
-  dimV(x, y1, y2, label, side = 1, cls = 'k-dim', v, k) {
-    return `<path class="${cls}" d="M${x - 5} ${r2(y1)}h10M${x - 5} ${r2(y2)}h10M${x} ${r2(y1)}V${r2(y2)}M${x - 3} ${r2(y1 + 6)}L${x} ${r2(y1)}L${x + 3} ${r2(y1 + 6)}M${x - 3} ${r2(y2 - 6)}L${x} ${r2(y2)}L${x + 3} ${r2(y2 - 6)}"/>` + (k ? SK.ed(v, k, x + 12 * side, (y1 + y2) / 2 + 5, side > 0 ? 'start' : 'end', '', label) : SK.txt(x + 7 * side, (y1 + y2) / 2 + 4, label, side > 0 ? 'start' : 'end'));
+  /* dimension line from a to b. oa, ob: points on the object that the extension lines come from (null for none).
+     tail: extra length of line past b, for a label that sits beside a short span. */
+  _dim(ax, ay, bx, by, oa, ob, tail = 0) {
+    const len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len, out = len < 24, t = out ? 14 : 0, q = out ? 1 : -1;
+    let ln = `M${r2(ax - ux * t)} ${r2(ay - uy * t)}L${r2(bx + ux * (t + tail))} ${r2(by + uy * (t + tail))}`;
+    for (const [o, d] of [[oa, [ax, ay]], [ob, [bx, by]]]) {
+      if (!o) continue; const l = Math.hypot(d[0] - o[0], d[1] - o[1]); if (l < 6) continue;
+      const wx = (d[0] - o[0]) / l, wy = (d[1] - o[1]) / l; ln += `M${r2(o[0] + wx * 3)} ${r2(o[1] + wy * 3)}L${r2(d[0] + wx * 4)} ${r2(d[1] + wy * 4)}`;
+    }
+    return `<path class="k-dim" d="${ln}"/><path class="k-dimf" d="${SK._head(ax, ay, ux * q, uy * q)}${SK._head(bx, by, -ux * q, -uy * q)}"/>`;
   },
-  /* A short leader with a boxed value, for small features such as a wall thickness: from the feature (x, y) out to a label at (lx, ly). */
-  lead(x, y, lx, ly, v, k, pre = '', anchor = 'start') {
-    return `<path class="k-dim" d="M${r2(x)} ${r2(y)}L${r2(lx)} ${r2(ly)}"/><circle class="k-dimd" cx="${r2(x)}" cy="${r2(y)}" r="2"/>` + SK.ed(v, k, lx + (anchor === 'start' ? 9 : anchor === 'end' ? -9 : 0), ly + 5, anchor, pre);
+  /* horizontal dimension at height y. opt.e: y of the object edge the extension lines start from, one value or [left, right]; null for none.
+     opt.at 'right' puts the label at the end of the line, out to x = opt.tx (for thicknesses). opt.pre: text before a boxed value. */
+  dimH(x1, x2, y, label, cls, v, k, opt = {}) {
+    const e = opt.e === undefined ? [y - 9, y - 9] : Array.isArray(opt.e) ? opt.e : [opt.e, opt.e], pre = opt.pre || '';
+    const o = i => (e[i] == null ? null : [i ? x2 : x1, e[i]]);
+    if (opt.at === 'right') {
+      const end = Math.max(opt.tx || 0, x2 + (x2 - x1 < 24 ? 14 : 0) + 6);
+      return SK._dim(x1, y, x2, y, o(0), o(1), end - x2 - (x2 - x1 < 24 ? 14 : 0)) + (k ? SK.ed(v, k, end + 9, y + 5, 'start', pre, label) : SK.txt(end + 5, y + 4, label, 'start'));
+    }
+    return SK._dim(x1, y, x2, y, o(0), o(1)) + (k ? SK.ed(v, k, (x1 + x2) / 2, y - 10, 'middle', pre, label) : label ? SK.txt((x1 + x2) / 2, y - 6, label) : '');
+  },
+  /* vertical dimension at x, label beside it on side (1 right, -1 left). opt.e: x of the object edge, one value or [top, bottom]; null for none. */
+  dimV(x, y1, y2, label, side = 1, cls, v, k, opt = {}) {
+    const e = opt.e === undefined ? [x - 9 * side, x - 9 * side] : Array.isArray(opt.e) ? opt.e : [opt.e, opt.e], pre = opt.pre || '';
+    const o = i => (e[i] == null ? null : [e[i], i ? y2 : y1]);
+    return SK._dim(x, y1, x, y2, o(0), o(1)) + (k ? SK.ed(v, k, x + 12 * side, (y1 + y2) / 2 + 5, side > 0 ? 'start' : 'end', pre, label) : label ? SK.txt(x + 7 * side, (y1 + y2) / 2 + 4, label, side > 0 ? 'start' : 'end') : '');
+  },
+  /* aligned dimension of the edge from (x1, y1) to (x2, y2), set off from it by off (its sign picks the side). */
+  dimA(x1, y1, x2, y2, off, label, v, k, pre = '') {
+    const len = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / len * Math.sign(off), ny = (x2 - x1) / len * Math.sign(off), d = Math.abs(off);
+    const ax = x1 + nx * d, ay = y1 + ny * d, bx = x2 + nx * d, by = y2 + ny * d, live = k && v && v._lab && k in v._lab;
+    const chars = live ? (pre + v._lab[k]).length + 2 : String(label).length, r = chars * CH / 2 * Math.abs(nx) + 11 * Math.abs(ny) + 5, cx = (ax + bx) / 2 + nx * r, cy = (ay + by) / 2 + ny * r;
+    return SK._dim(ax, ay, bx, by, [x1, y1], [x2, y2]) + (k ? SK.ed(v, k, cx, cy + 5, 'middle', pre, label) : SK.txt(cx, cy + 4, label));
+  },
+  /* thickness measured along any direction, from (ax, ay) to (bx, by), with its boxed value at the end of the line beyond b */
+  dimT(ax, ay, bx, by, v, k, pre = '') {
+    const len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len, t = (len < 24 ? 14 : 0) + 12;
+    return SK._dim(ax, ay, bx, by, null, null, 12) + SK.ed(v, k, bx + ux * t + 9, by + uy * t + 5, 'start', pre);
   },
   /* two-terminal part drawn from (x1,y1) to (x2,y2). type: r c l d v i sw. With v and k the value is a boxed, editable label.
      opt.left puts the labels of an upright part on its left. opt.away = [x, y] stacks name and value on the side facing away from that point. */

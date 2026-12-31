@@ -55,15 +55,20 @@ function sectionSVG(shape, p, lab, v) {
   const X = x => r2(ox + x * s), Y = y => r2(oy - y * s); let g = '';
   if (p.round) g = `<circle class="k-fill" cx="${X(p.cx)}" cy="${Y(p.cy)}" r="${r2(p.W * s / 2)}"/>` + (p.di > 0 ? `<circle cx="${X(p.cx)}" cy="${Y(p.cy)}" r="${r2(p.di * s / 2)}" style="fill:var(--surface);stroke:var(--draw);stroke-width:1"/>` : '');
   else for (const [x, y, w, hh, sg] of p.R) g += `<rect ${sg > 0 ? 'class="k-fill"' : 'style="fill:var(--surface);stroke:var(--draw);stroke-width:1"'} x="${X(x)}" y="${Y(y + hh)}" width="${r2(w * s)}" height="${r2(hh * s)}"/>`;
-  const yc = +Y(p.cy), lx = +X(p.W) + 12, up = Math.min(+Y(p.H) + 8, yc - 32), dn = Math.max(+Y(p.H * 0.3), yc + 32);
+  const yc = +Y(p.cy), lx = +X(p.W) + 12, q = v || {}, tee = shape === 'tee';
   g += `<path class="k-dash" d="M${X(-0.12 * p.W)} ${yc}H${X(1.12 * p.W)}M${X(p.cx)} ${Y(-0.1 * p.H)}V${Y(1.1 * p.H)}"/><circle class="k-accf" cx="${X(p.cx)}" cy="${yc}" r="3.5"/>` +
-    SK.txt(ox + p.W * s * 1.12 + 5, yc + 4, 'x', 'start') + SK.txt(+X(p.cx), +Y(1.1 * p.H) - 4, 'y') +
-    SK.dimH(+X(0), +X(p.W), oy + 34, lab[0], undefined, v, p.round ? 'd' : 'b') + (p.round ? '' : SK.dimV(+X(0) - 20, +Y(p.H), +Y(0), lab[1], -1, undefined, v, 'h'));
-  const q = v || {};
-  if (shape === 'tube') { const rm = (p.W + p.di) / 4; g += SK.lead(+X(p.cx + rm * 0.82), +Y(p.cy + rm * 0.57), lx, up, v, 't', 't '); }
-  else if (shape === 'rhs') g += SK.lead(+X(p.W - q.t / 2), +Y(p.H * 0.78), lx, up, v, 't', 't ');
-  else if (shape === 'angle') g += SK.lead(+X(p.W * 0.8), +Y(q.t / 2), lx, dn, v, 't', 't ');
-  else if (shape === 'ibeam' || shape === 'channel' || shape === 'tee') g += SK.lead(+X(p.W * 0.86), +Y(p.H - q.tf / 2), lx, up, v, 'tf', 'tf ') + SK.lead(+X(shape === 'channel' ? q.tw / 2 : p.W / 2), +Y(p.H * 0.3), lx, dn, v, 'tw', 'tw ');
+    SK.txt(ox + p.W * s * 1.12 + 5, yc - 5, 'x', 'start') + SK.txt(+X(p.cx) + 8, +Y(1.1 * p.H) + 4, 'y') +
+    /* overall width: extension lines drop from the widest part (the flange underside on a tee, mid-height on a round) */
+    SK.dimH(+X(0), +X(p.W), oy + 34, lab[0], undefined, v, p.round ? 'd' : 'b', { e: p.round ? yc : tee ? +Y(p.H - q.tf) : oy }) +
+    (p.round ? '' : SK.dimV(+X(0) - 22, +Y(p.H), +Y(0), lab[1], -1, undefined, v, 'h', { e: [+X(0), tee ? +X((p.W - q.tw) / 2) : +X(0)] }));
+  /* thicknesses: a flange or leg is dimensioned off its end, a web or wall across itself with the value carried out to the right */
+  if (shape === 'tube') { const ri = p.di / 2, ro = p.W / 2, c = Math.cos(0.5), sn = Math.sin(0.5); g += SK.dimT(+X(p.cx + ri * c), +Y(p.cy + ri * sn), +X(p.cx + ro * c), +Y(p.cy + ro * sn), v, 't', 't '); }
+  else if (shape === 'rhs') g += SK.dimH(+X(p.W - q.t), +X(p.W), +Y(p.H * 0.78), '', undefined, v, 't', { e: null, at: 'right', tx: lx, pre: 't ' });
+  else if (shape === 'angle') g += SK.dimV(lx + 2, +Y(q.t), +Y(0), '', 1, undefined, v, 't', { e: +X(p.W), pre: 't ' });
+  else if (shape === 'ibeam' || shape === 'channel' || tee) {
+    const wy = tee ? 0.3 * (p.H - q.tf) : q.tf + 0.25 * (p.H - 2 * q.tf), wx = shape === 'channel' ? 0 : (p.W - q.tw) / 2;
+    g += SK.dimV(lx + 2, +Y(p.H), +Y(p.H - q.tf), '', 1, undefined, v, 'tf', { e: +X(p.W), pre: 'tf ' }) + SK.dimH(+X(wx), +X(wx + q.tw), +Y(wy), '', undefined, v, 'tw', { e: null, at: 'right', tx: lx, pre: 'tw ' });
+  }
   return svgWrap(W, H, g, 'Cross-section with centroid, axes and dimensions', 'grid');
 }
 const SHAPES = [['rect', 'Rectangle'], ['rhs', 'Rectangular hollow section'], ['round', 'Round bar'], ['tube', 'Round tube'], ['ibeam', 'I-beam'], ['channel', 'Channel'], ['tee', 'Tee'], ['angle', 'Angle']];
@@ -148,8 +153,8 @@ tool({
       /* reactions */
       const ry = by + 62, reac = (x, R, lab, anc) => (Math.abs(R) > 1e-9 ? `<path class="tr-reac" d="M${x} ${R > 0 ? ry : ry - 26}V${R > 0 ? ry - 26 : ry}M${x - 5} ${R > 0 ? ry - 19 : ry - 7}L${x} ${R > 0 ? ry - 26 : ry}L${x + 5} ${R > 0 ? ry - 19 : ry - 7}"/>` : '') + SK.txt(x + (anc === 'start' ? -30 : 30), ry + 14, lab + ' ' + kN(R), anc, 'k-t');
       g += reac(x0, s.RA, s.ends === 'c' ? 'wall' : 'left', 'start') + (s.RB !== undefined ? reac(x1, s.RB, 'right', 'end') : '');
-      if (pt) g += SK.dimH(x0, X(v.a), by + 110, fmt(v.a, 4) + ' m', undefined, v, 'a');
-      g += SK.dimH(x0, x1, by + 140, fmt(v.L, 4) + ' m', undefined, v, 'L');
+      if (pt) g += SK.dimH(x0, X(v.a), by + 110, fmt(v.a, 4) + ' m', undefined, v, 'a', { e: [by + 80, by + 8] });
+      g += SK.dimH(x0, x1, by + 140, fmt(v.L, 4) + ' m', undefined, v, 'L', { e: by + 80 });
       SK.W = BW; const chip = SK.chips(v, [['E', 'E'], ['I', 'I'], ['cdist', 'c']], 12, 244, BW - 24); g += chip.s;
       const step = 8, pts = f => s.xs.filter((_, i) => i % step === 0).map((x, j) => [x, f(x, j * step)]);
       const shear = []; for (let i = 0; i <= 240; i++) { const x = v.L * i / 240; shear.push([x, s.V(x) / 1000]); if (pt && x < v.a && v.L * (i + 1) / 240 >= v.a) shear.push([v.a, s.V(v.a - 1e-9) / 1000], [v.a, s.V(v.a + 1e-9) / 1000]); }
@@ -193,7 +198,7 @@ tool({
       const W = DW(520), sc = Math.min(5, 70 / d, (W - 150) / (3.85 * d)), dd = d * sc, af = m[4] * sc, x0 = Math.max(70, (W - 3.85 * dd) / 2 - 6), cy = 60; SK.W = W;
       let g = `<path class="k-fill" d="M${r2(x0)} ${r2(cy - af / 2)}h${r2(0.65 * dd)}v${r2(af)}h${r2(-0.65 * dd)}z"/><rect class="k-fill" x="${r2(x0 + 0.65 * dd)}" y="${r2(cy - dd / 2)}" width="${r2(3.2 * dd)}" height="${r2(dd)}"/>`;
       for (let x = x0 + 1.6 * dd; x < x0 + 3.85 * dd - 2; x += Math.max(3, p * sc)) g += `<path class="k-thin" d="M${r2(x)} ${r2(cy - dd / 2)}l${r2(Math.max(1.5, p * sc / 2))} ${r2(dd)}"/>`;
-      g += SK.dimV(r2(x0 + 3.85 * dd + 16), cy - dd / 2, cy + dd / 2, 'd ' + d + ' mm') + SK.dimV(r2(x0 - 16), cy - af / 2, cy + af / 2, 'AF ' + m[4], -1);
+      g += SK.dimV(r2(x0 + 3.85 * dd + 16), cy - dd / 2, cy + dd / 2, 'd ' + d + ' mm', 1, undefined, null, null, { e: x0 + 3.85 * dd }) + SK.dimV(r2(x0 - 16), cy - af / 2, cy + af / 2, 'AF ' + m[4], -1, undefined, null, null, { e: x0 });
       const gx = 14, gw = W - 28, gy = 136, X = f => gx + f / Fu * gw;
       g += `<rect class="k-solid" x="${gx}" y="${gy}" width="${gw}" height="14"/><rect class="k-fill2" x="${gx}" y="${gy}" width="${r2(Math.min(F, Fu) / Fu * gw)}" height="14"/>` +
         `<path class="k-dash" d="M${r2(X(Fp))} ${gy - 8}v30"/>` + SK.txt(X(Fp), gy - 12, 'proof ' + fmt(Fp / 1000, 3) + ' kN') + SK.txt(gx + gw, gy + 32, 'tensile ' + fmt(Fu / 1000, 3) + ' kN', 'end') + SK.txt(gx, gy + 32, 'preload ' + fmt(F / 1000, 3) + ' kN', 'start', 'k-t k-v');

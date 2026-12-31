@@ -26,7 +26,7 @@ tool({
       const W = DW(560), H = 250, s = Math.min((W - 170) / Math.max(run + g, 0.001), 150 / v.rise), x0 = 34, y0 = 220; SK.W = W; let d = `M${x0} ${y0}`;
       for (let i = 0; i < n; i++) d += `v${r2(-R * s)}h${r2(g * s)}`;
       const xe = x0 + n * g * s, ye = y0 - v.rise * s;
-      const gph = `<path class="k-fill" d="${d}V${y0}Z"/><path class="k-thin" d="M10 ${y0}H${W - 10}"/>` + SK.dimV(r2(Math.min(W - 84, xe + 26)), ye, y0, fmt(mm(v.rise), 5) + ' mm', 1, undefined, v, 'rise') + SK.dimH(x0, x0 + run * s, y0 + 22, 'run ' + fmt(mm(run), 5) + ' mm') +
+      const gph = `<path class="k-fill" d="${d}V${y0}Z"/><path class="k-thin" d="M10 ${y0}H${W - 10}"/>` + SK.dimV(r2(Math.min(W - 84, xe + 26)), ye, y0, fmt(mm(v.rise), 5) + ' mm', 1, undefined, v, 'rise', { e: xe }) + SK.dimH(x0, x0 + run * s, y0 + 24, 'run ' + fmt(mm(run), 5) + ' mm', undefined, null, null, { e: y0 }) +
         SK.txt(14, 16, `${n} risers of ${fmt(mm(R), 4)} mm`, 'start', 'k-t k-v') + SK.ed(v, 'maxR', 20, 40, 'start', 'max riser ') + SK.ed(v, 'G', 20, 66, 'start', 'going ');
       return {
         svg: svgWrap(W, H, gph, 'Stair flight in side view', 'grid'),
@@ -57,7 +57,7 @@ tool({
       const W = DW(560), H = 246, wTot = v.span + 2 * v.eave, hTot = (v.span / 2 + v.eave) * Math.tan(p), s = Math.min((W - 50) / wTot, 110 / Math.max(hTot, 0.01)), cx = W / 2, yp = 170; SK.W = W;
       const hx = v.span / 2 * s, ex = hx + v.eave * s, top = yp - v.span / 2 * Math.tan(p) * s, ey = yp + v.eave * Math.tan(p) * s;
       const g = `<path class="k-solid" d="M${r2(cx - hx)} ${yp}v46h8v-46zM${r2(cx + hx - 8)} ${yp}v46h8v-46z"/><path class="k-acc" d="M${r2(cx - ex)} ${r2(ey)}L${cx} ${r2(top)}L${r2(cx + ex)} ${r2(ey)}"/><path class="k-dash" d="M${r2(cx - hx)} ${yp}H${r2(cx + hx)}M${cx} ${r2(top)}V${yp}"/>` +
-        SK.dimH(cx - hx, cx + hx, yp + 66, 'span ' + fmt(v.span, 4) + ' m', undefined, v, 'span') + SK.txt(14, 35, 'rise ' + fmt(rise * 1000, 4) + ' mm', 'start') +
+        SK.dimH(cx - hx, cx + hx, yp + 66, 'span ' + fmt(v.span, 4) + ' m', undefined, v, 'span', { e: yp + 46 }) + SK.txt(14, 35, 'rise ' + fmt(rise * 1000, 4) + ' mm', 'start') +
         SK.txt(14, 18, 'rafter ' + fmt(raf * 1000, 5) + ' mm', 'start', 'k-t k-v') + SK.ed(v, 'pitch', cx - hx + 34, yp - 9, 'start');
       const chip = SK.chips(v, [['eave', 'eave'], ['ridge', 'ridge'], ['len', 'building']], 12, H, W - 24);
       return {
@@ -94,7 +94,7 @@ tool({
       for (let i = 0; i < n; i++) { const x = Math.min(i * sp, v.L - v.th); g += `<rect class="k-fill" x="${X(x)}" y="${r2(Y(v.H) + tp * t)}" width="${r2(t)}" height="${r2(studLen * s)}"/>`; }
       for (let k = 1; k <= nog; k++) g += `<path class="k-w" d="M${X(0)} ${Y(v.H * k / (nog + 1))}H${X(v.L)}"/>`;
       SK.W = W; const chip = SK.chips(v, [['th', 'timber'], ['waste', 'waste']], 12, H, W - 24);
-      g += SK.dimH(x0, x0 + v.L * s, y0 + 30, fmt(v.L, 4) + ' m', undefined, v, 'L') + SK.dimV(r2(x0 - 18), +Y(v.H), y0, fmt(v.H * 1000, 4) + ' mm', -1, undefined, v, 'H') + chip.s;
+      g += SK.dimH(x0, x0 + v.L * s, y0 + 30, fmt(v.L, 4) + ' m', undefined, v, 'L', { e: y0 }) + SK.dimV(r2(x0 - 18), +Y(v.H), y0, fmt(v.H * 1000, 4) + ' mm', -1, undefined, v, 'H', { e: x0 }) + chip.s;
       return {
         svg: svgWrap(W, H + chip.h, g, 'Stud wall elevation', 'grid'),
         out: [{ l: 'Studs', v: n, hl: true }, { l: 'Stud length', v: studLen, dim: 'len', unit: 'mm', hl: true }, { l: 'Plates', v: plates, dim: 'len', unit: 'm' }, { l: 'Noggings', v: nogs, dim: 'len', unit: 'm' },
@@ -118,8 +118,8 @@ tool({
     ],
     compute(v) {
       const N = v.gk === 'c' ? v.N : +v.gk, fall = v.run / N, W = DW(560), H = 184, xa = 44, xb = W - 44, ya = 70, yb = 120;
-      const g = `<path class="k-fill" d="M${xa} ${ya - 9}L${xb} ${yb - 9}v18L${xa} ${ya + 9}Z"/><path class="k-dash" d="M${xa} ${ya + 9}H${xb + 26}"/>` + SK.dimV(xb + 20, ya + 9, yb + 9, '') + SK.txt(xb + 30, ya - 6, 'fall ' + fmt(fall * 1000, 4) + ' mm', 'end', 'k-t k-v') +
-        SK.dimH(xa, xb, 166, fmt(v.run, 4) + ' m', undefined, v, 'run') + SK.ed(v, 'il', xa, ya - 18, 'middle', 'IL ') + SK.txt(xb + 8, yb + 30, 'IL ' + fmt(v.il - fall, 6) + ' m', 'end', 'k-t k-v') + SK.arrow(xa + (xb - xa) * 0.4, ya + 20, xa + (xb - xa) * 0.56, ya + 28, 'k-w');
+      const g = `<path class="k-fill" d="M${xa} ${ya - 9}L${xb} ${yb - 9}v18L${xa} ${ya + 9}Z"/><path class="k-dash" d="M${xa} ${ya + 9}H${xb + 26}"/>` + SK.dimV(xb + 20, ya + 9, yb + 9, '', 1, undefined, null, null, { e: [null, xb] }) + SK.txt(xb + 30, ya - 6, 'fall ' + fmt(fall * 1000, 4) + ' mm', 'end', 'k-t k-v') +
+        SK.dimH(xa, xb, 166, fmt(v.run, 4) + ' m', undefined, v, 'run', { e: [ya + 9, yb + 9] }) + SK.ed(v, 'il', xa, ya - 18, 'middle', 'IL ') + SK.txt(xb + 8, yb + 30, 'IL ' + fmt(v.il - fall, 6) + ' m', 'end', 'k-t k-v') + SK.arrow(xa + (xb - xa) * 0.4, ya + 20, xa + (xb - xa) * 0.56, ya + 28, 'k-w');
       SK.W = W; const chip = SK.chips(v, [['N', 'grade 1 in']], 12, H, W - 24);
       return {
         svg: svgWrap(W, H + chip.h, g + chip.s, 'Pipe laid to grade, fall exaggerated', 'grid'), cap: 'Fall is exaggerated in the sketch.',
@@ -162,7 +162,7 @@ tool({
       const g = `<rect class="k-solid" x="${xl}" y="50" width="96" height="70" rx="3"/>` + SK.txt(xl + 48, 78, 'Supply', 'middle', '') + SK.ed(v, 'V', xl + 48, 104, 'middle') +
         `<rect class="k-solid" x="${xr}" y="50" width="96" height="70" rx="3"/>` + SK.txt(xr + 48, 78, 'Load', 'middle', '') + SK.txt(xr + 48, 102, eng(v.V - Vd, 'V', 4), 'middle', 'k-t k-v') +
         SK.wire(xl + 96, 68, xr, 68) + SK.wire(xl + 96, 102, xr, 102) + (v.sys === '3' ? SK.wire(xl + 96, 85, xr, 85) : '') + SK.arrow(mid - 28, 56, mid + 28, 56) + SK.ed(v, 'I', mid, 44, 'middle') +
-        SK.dimH(xl + 96, xr, 150, fmt(v.L, 4) + ' m', undefined, v, 'L') + SK.txt(mid, 172, v.A + ' mm² ' + (v.mat === 'cu' ? 'copper' : 'aluminium') + ', one way', 'middle') + chip.s;
+        SK.dimH(xl + 96, xr, 150, fmt(v.L, 4) + ' m', undefined, v, 'L', { e: 120 }) + SK.txt(mid, 172, v.A + ' mm² ' + (v.mat === 'cu' ? 'copper' : 'aluminium') + ', one way', 'middle') + chip.s;
       return {
         svg: svgWrap(W, 180 + chip.h, g, 'Supply, cable run and load'),
         out: [{ l: 'Voltage drop', v: Vd, eng: 'V', hl: true }, { l: 'Voltage drop', v: pct, u: '%', hl: true }, { l: 'Voltage at the load', v: v.V - Vd, eng: 'V' }, { l: 'Smallest size inside the limit', t: best ? `<b>${best} mm²</b>` : 'None up to 120 mm²' },

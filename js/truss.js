@@ -100,7 +100,7 @@ tool({
       });
       g += `<text class="tr-lab tr-0" x="8" y="16">${s.ok ? (small ? `T tension, C compression, shape ×${fmt(scale, 2)}` : `Forces in kN. T tension, C compression. Deflection drawn ×${fmt(scale, 2)}`) : 'Not solved'}</text>`;
       /* scale bar for one grid square, and the member area: both editable */
-      g += `<path class="k-dim" d="M10 38h${r2(c)}M10 34v8M${r2(10 + c)} 34v8"/>` + edl('grid', 24 + c, 43, 'grid ' + T.grid + ' m', 'start') + edl('A', W - 10, 43, 'area ' + T.A + ' mm²', 'end');
+      g += SK._dim(20, 38, 20 + c, 38, [20, 50], [20 + c, 50]) + edl('grid', 34 + c + (c < 24 ? 14 : 0), 43, 'grid ' + T.grid + ' m', 'start') + edl('A', W - 10, 43, 'area ' + T.A + ' mm²', 'end');
       body.innerHTML = `<svg width="${W}" height="${r2(H)}" role="img" aria-label="Truss with member forces, reactions and deflected shape">${g}</svg>`;
       if (ed) ed.place();
     }
