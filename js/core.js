@@ -117,6 +117,26 @@ const DIM = {
   vel: { 'm/s': 1, 'km/h': 1 / 3.6, 'ft/s': 0.3048 }
 };
 
+/* ---------- drawing width ----------
+   Every drawing is laid out for the width of the pane it sits in and shown at true size (one drawing unit = one pixel),
+   so text and line weights are the same on every page and on every screen. VISW is that width; DW(max) is the
+   width a drawing should use. */
+let VISW = 560;
+const DW = (max = 560, min = 330) => Math.max(min, Math.min(max, Math.floor(VISW)));
+function paneWidth(pane, fallback) {
+  const cs = getComputedStyle(pane); let w = pane.clientWidth;
+  if (!w) for (const f of fallback) { if (f && f.clientWidth) { w = f.clientWidth; break; } }
+  return (w || 588) - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
+}
+
+/* ---------- one open drawing editor at a time ----------
+   A press anywhere outside the editor closes it. This cannot rely on the input's blur event: drawing surfaces
+   cancel the press to handle drags, and iOS does not blur an input when you tap something that is not focusable. */
+let activeEditor = null;                       /* { el, close } */
+document.addEventListener('pointerdown', e => {
+  if (activeEditor && e.target !== activeEditor.el) { const a = activeEditor; activeEditor = null; a.close(); }
+}, true);
+
 /* ---------- tool registry ---------- */
 const TOOLS = [];
 const CATS = [
@@ -196,7 +216,7 @@ function calcPage(root, t) {
     return `<div class="${cls}"><div class="l">${esc(o.l)}</div><div class="v">${val}</div></div>`;
   }
   const visEl = $('#vis', root), visb = $('#visb', root), dg = $('#dgin', root), calcEl = $('#calc', root);
-  let dgK = null, drag = null;
+  let dgK = null, drag = null, lastW = 0;
   const paintLay = () => { const l = store.get('lay', 'd'); calcEl.classList.toggle('lay-d', l === 'd'); calcEl.classList.toggle('lay-f', l === 'f'); $$('#lay button', root).forEach(b => b.classList.toggle('on', b.dataset.lay === l)); };
   /* the editor that floats over a boxed value in the drawing */
   function placeDg() {
@@ -206,8 +226,8 @@ function calcPage(root, t) {
     dg.style.left = Math.max(2, Math.min(visEl.scrollWidth - 116, r.left - p.left + visEl.scrollLeft + r.width / 2 - 57)) + 'px';
     dg.style.top = (r.top - p.top + visEl.scrollTop + r.height / 2 - 19) + 'px';
   }
-  function openDg(k) { dgK = k; dg.value = st[k]; dg.hidden = false; dg.classList.remove('bad'); placeDg(); dg.focus(); dg.select(); }
-  function closeDg() { dgK = null; dg.hidden = true; }
+  function openDg(k) { dgK = k; dg.value = st[k]; dg.hidden = false; dg.classList.remove('bad'); placeDg(); dg.focus(); dg.select(); activeEditor = { el: dg, close: closeDg }; }
+  function closeDg() { if (activeEditor && activeEditor.el === dg) activeEditor = null; dgK = null; dg.hidden = true; }
   const setFromDrawing = (k, val) => { st[k] = val; const f = $('#f-' + k, root); if (f) f.value = val; update(); };
   function update() {
     const v = vals(), lab = {};
@@ -224,9 +244,12 @@ function calcPage(root, t) {
     }
     store.set(key, Object.assign({}, st, { _u: un, _r: ru }));
     const res = $('#res', root), vis = visEl;
+    VISW = lastW = paneWidth(visEl, [$('.rcol', root), calcEl]);
     if (bad) { res.innerHTML = '<div class="msg bad">Check the highlighted input. Values accept SI suffixes such as 4.7k, 100n or 2u2.</div>'; return; }
     let r;
+    SK.W = 0; SK.xmap = null;
     try { r = sp.compute(v); } catch (e) { r = { out: [], warn: [['bad', 'Could not compute with these inputs: ' + e.message]] }; }
+    SK.W = 0; SK.xmap = null;
     const svgs = [].concat(r.svg || []);
     vis.hidden = !svgs.length;
     visb.innerHTML = `<div class="vstack">${svgs.join('')}</div>${r.cap ? `<p class="cap">${r.cap}</p>` : ''}`;
@@ -279,6 +302,8 @@ function calcPage(root, t) {
     if (v && !e.target.closest('select') && v.firstElementChild) copyText(v.firstElementChild.textContent);
   });
   paintLay(); paintInputs(); update();
+  /* lay the drawings out again when the pane changes width (rotation, window resize) */
+  if (window.ResizeObserver) new ResizeObserver(() => { if (!root.isConnected) return; const w = paneWidth(visEl, [$('.rcol', root), calcEl]); if (Math.abs(w - lastW) > 8) update(); }).observe(calcEl);
 }
 
 /* Floating editor for boxed values (elements with data-k) in drawings that calcPage does not build.
@@ -288,7 +313,7 @@ function drawingEditor(host, body, api) {
   const dg = document.createElement('input'); let key = null;
   Object.assign(dg, { className: 'dgin', type: 'text', autocomplete: 'off', spellcheck: false, hidden: true });
   dg.setAttribute('aria-label', 'Edit value'); host.appendChild(dg);
-  const close = () => { key = null; dg.hidden = true; };
+  const close = () => { if (activeEditor && activeEditor.el === dg) activeEditor = null; key = null; dg.hidden = true; };
   function place() {
     if (!key) return;
     const el = body.querySelector(`[data-k="${key}"]`); if (!el) { close(); return; }
@@ -296,7 +321,7 @@ function drawingEditor(host, body, api) {
     dg.style.left = clamp(r.left - p.left + host.scrollLeft + r.width / 2 - 57, 2, Math.max(2, host.scrollWidth - 118)) + 'px';
     dg.style.top = clamp(r.top - p.top + host.scrollTop + r.height / 2 - 19, 2, Math.max(2, host.scrollHeight - 40)) + 'px';
   }
-  const open = k => { key = k; dg.value = api.get(k); dg.hidden = false; dg.classList.remove('bad'); place(); dg.focus(); dg.select(); };
+  const open = k => { key = k; dg.value = api.get(k); dg.hidden = false; dg.classList.remove('bad'); place(); dg.focus(); dg.select(); activeEditor = { el: dg, close }; };
   dg.addEventListener('input', () => { if (key) dg.classList.toggle('bad', api.set(key, dg.value) === false); });
   dg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); close(); } });
   dg.addEventListener('blur', close);

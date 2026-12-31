@@ -63,7 +63,7 @@ tool({
       <p class="note">Joints are pinned and members carry axial force only, so loads belong on joints. All members share one area and material. Compression members are not checked for buckling: compare their force with the Euler load for the section you choose.</p></div>`;
     const wrap = $('#tr-wrap', root), body = $('#tr-body', root), insp = $('#tr-insp', root), res = $('#tr-res', root);
     /* a boxed value in the drawing that opens the editor when tapped */
-    const edl = (k, x, y, text, anchor = 'middle') => { const w = text.length * 6.8 + 10, bx = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w + 5 : x - 5; return `<g class="k-edg" data-k="${k}" tabindex="0" role="button" aria-label="Edit ${esc(text)}"><rect class="k-edb" x="${r2(bx)}" y="${r2(y - 13)}" width="${r2(w)}" height="18" rx="3"/><text class="tr-ed" x="${r2(x)}" y="${r2(y)}" text-anchor="${anchor}">${esc(text)}</text></g>`; };
+    const edl = (k, x, y, text, anchor = 'middle') => { const w = text.length * CH + 12; let bx = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w + 6 : x - 6; const W = wrap.clientWidth || 600, sh = bx < 2 ? 2 - bx : bx + w > W - 2 ? W - 2 - bx - w : 0; bx += sh; x += sh; return `<g class="k-edg" data-k="${k}" tabindex="0" role="button" aria-label="Edit ${esc(text)}"><rect class="k-edb" x="${r2(bx)}" y="${r2(y - 15)}" width="${r2(w)}" height="21" rx="3"/><text class="k-ed" x="${r2(x)}" y="${r2(y)}" text-anchor="${anchor}">${esc(text)}</text></g>`; };
     const kN = f => fmt(Math.abs(f) / 1000, 3);
     const nodeAt = (x, y) => T.nodes.findIndex(n => n.x === x && n.y === y);
     function draw() {
@@ -100,7 +100,7 @@ tool({
       });
       g += `<text class="tr-lab tr-0" x="8" y="16">${s.ok ? (small ? `T tension, C compression, shape ×${fmt(scale, 2)}` : `Forces in kN. T tension, C compression. Deflection drawn ×${fmt(scale, 2)}`) : 'Not solved'}</text>`;
       /* scale bar for one grid square, and the member area: both editable */
-      g += `<path class="k-dim" d="M10 ${r2(H - 10)}h${r2(c)}M10 ${r2(H - 14)}v8M${r2(10 + c)} ${r2(H - 14)}v8"/>` + edl('grid', 10 + c / 2, H - 18, T.grid + ' m') + edl('A', W - 10, H - 10, 'area ' + T.A + ' mm²', 'end');
+      g += `<path class="k-dim" d="M10 38h${r2(c)}M10 34v8M${r2(10 + c)} 34v8"/>` + edl('grid', 24 + c, 43, 'grid ' + T.grid + ' m', 'start') + edl('A', W - 10, 43, 'area ' + T.A + ' mm²', 'end');
       body.innerHTML = `<svg width="${W}" height="${r2(H)}" role="img" aria-label="Truss with member forces, reactions and deflected shape">${g}</svg>`;
       if (ed) ed.place();
     }

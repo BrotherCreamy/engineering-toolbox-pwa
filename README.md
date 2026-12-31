@@ -61,6 +61,12 @@ Most tools are a call to `tool({...})` with a list of inputs and a `compute`
 function that returns results and an SVG drawing. Copy a small one, such as
 the pipe fall tool in `js/building.js`, as a starting point.
 
+Drawings are laid out for the width of the pane they sit in (`DW()` in
+`js/core.js`) and shown at true size, so text and line weights match on
+every page and screen. Put each numeric input on the drawing with
+`SK.ed`, a dimension line or `SK.lead`; inputs with no natural place go
+in a row of boxed values with `SK.chips`.
+
 After changing any app file, regenerate the service worker. With a
 connection the app always loads the newest files, so a release shows on the
 next load; without one it uses its saved copy:

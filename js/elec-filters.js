@@ -80,11 +80,12 @@ tool({
       /* series element then shunt element */
       const ser = rc ? (lp ? 'r' : 'c') : (lp ? 'l' : 'r'), sh = rc ? (lp ? 'c' : 'r') : (lp ? 'r' : 'l');
       const lab = t => t === 'r' ? ['R', eng(R, 'Ω'), v, 'R'] : t === 'c' ? ['C', eng(C, 'F'), v, 'C'] : ['L', eng(L, 'H'), v, 'L'];
-      const g = SK.term(50, 60, 'Vin') + SK.part(ser, 54, 60, 250, 60, ...lab(ser)) + SK.dot(250, 60) + SK.part(sh, 250, 60, 250, 150, ...lab(sh)) + SK.gnd(250, 150) +
-        SK.wire(250, 60, 400, 60) + SK.term(404, 60, 'Vout', 'start');
+      const W = DW(400), xn = Math.round(W * 0.52), xo = W - 34; SK.W = W;
+      const g = SK.term(26, 60, 'Vin', 'middle') + SK.part(ser, 30, 60, xn, 60, ...lab(ser)) + SK.dot(xn, 60) + SK.part(sh, xn, 60, xn, 150, ...lab(sh)) + SK.gnd(xn, 150) +
+        SK.wire(xn, 60, xo - 4, 60) + SK.term(xo, 60, 'Vout', 'middle');
       return {
-        svg: [svgWrap(500, 185, g, 'Filter schematic'),
-          plotSVG({ series: [{ pts: fs.map(f => [f, dB(H(f)[0])]), name: 'Gain, dB' }], xlog: true, xl: 'Frequency, Hz', ymin: -40, ymax: 0, vl: [{ x: fc, label: 'fc' }, { x: v.f, label: 'check' }], h: 220 }),
+        svg: [svgWrap(W, 175, g, 'Filter schematic'),
+          plotSVG({ series: [{ pts: fs.map(f => [f, dB(H(f)[0])]), name: 'Gain, dB' }], xlog: true, xl: 'Frequency, Hz', ymin: -40, ymax: 0, vl: [{ x: fc, label: 'fc', v, k: 'fc' }, { x: v.f, label: 'check', v, k: 'f' }], h: 220 }),
           plotSVG({ series: [{ pts: [] }, { pts: fs.map(f => [f, H(f)[1] * 180 / Math.PI]), name: 'Phase, degrees' }], xlog: true, xl: 'Frequency, Hz', vl: [{ x: fc, label: 'fc' }], h: 190 })],
         out: [{ l: 'Cutoff (−3 dB)', v: fc, eng: 'Hz', hl: true }, rc ? { l: 'Capacitance', v: C, eng: 'F', hl: v.mode === 'f' } : { l: 'Inductance', v: L, eng: 'H', hl: v.mode === 'f' },
           { l: 'Time constant', v: tau, eng: 's' }, { l: 'Rise time, 10 to 90%', v: 2.197 * tau, eng: 's' },
@@ -129,21 +130,29 @@ tool({
       };
       const fs = logspace(v.fc / 30, v.fc * 30, 240);
       /* schematic */
-      const pitch = 76, x0 = 96, W = x0 + n * pitch + 110; let g = SK.term(30, 60, 'Vs', 'middle') + SK.part('r', 34, 60, x0, 60, 'Rs', eng(Z0, 'Ω'), v, 'Z0'), x = x0;
-      els.forEach(e => {
-        const t = e.isC ? 'c' : 'l', val = eng(e.val, e.isC ? 'F' : 'H', 3);
-        if (e.shunt) { g += SK.wire(x, 60, x + pitch, 60) + SK.dot(x + pitch / 2, 60) + SK.part(t, x + pitch / 2, 60, x + pitch / 2, 150) + SK.txt(x + pitch / 2, 174, e.name) + SK.txt(x + pitch / 2, 188, val, 'middle', 'k-t k-v'); }
-        else g += SK.part(t, x, 60, x + pitch, 60, e.name, val);
-        x += pitch;
-      });
-      g += SK.wire(x, 60, x + 40, 60) + SK.part('r', x + 40, 60, x + 40, 150, 'RL', eng(RL, 'Ω', 3)) + SK.wire(30, 150, x + 40, 150) + SK.gnd(60, 150);
+      const W = DW(560), per = Math.min(n, Math.max(2, Math.floor((W - 196) / 56))), pitch = Math.min(76, (W - 196) / per), nrow = Math.ceil(n / per), rowH = 146; SK.W = W;
+      const port = (x, y, ch) => `<circle class="k-b" cx="${x}" cy="${y}" r="8"/>` + SK.txt(x, y + 4, ch, 'middle', 'k-t');
+      let g = '';
+      for (let r = 0; r < nrow; r++) {
+        const y = 40 + r * rowH, yg = y + 76, last = r === nrow - 1; let x = 86;
+        g += r === 0 ? SK.term(22, y, 'Vs', 'middle') + SK.part('r', 26, y, x, y, 'Rs', eng(Z0, 'Ω'), v, 'Z0') : port(22, y, 'ABC'[r - 1]) + SK.wire(30, y, x, y);
+        els.slice(r * per, (r + 1) * per).forEach(e => {
+          const t = e.isC ? 'c' : 'l', val = eng(e.val, e.isC ? 'F' : 'H', 3);
+          if (e.shunt) g += SK.wire(x, y, x + pitch, y) + SK.dot(x + pitch / 2, y) + SK.part(t, x + pitch / 2, y, x + pitch / 2, yg) + SK.txt(x + pitch / 2, yg + 16, e.name) + SK.txt(x + pitch / 2, yg + 31, val, 'middle', 'k-t k-v');
+          else g += SK.part(t, x, y, x + pitch, y, e.name, val);
+          x += pitch;
+        });
+        g += last ? SK.wire(x, y, x + 30, y) + SK.part('r', x + 30, y, x + 30, yg, 'RL', eng(RL, 'Ω', 3)) + SK.wire(22, yg, x + 30, yg) : SK.wire(x, y, x + 14, y) + port(x + 22, y, 'ABC'[r]) + SK.wire(22, yg, x + 14, yg);
+        g += SK.gnd(46, yg);
+      }
+      const chip = SK.chips(v, [['rip', 'ripple']], 14, nrow * rowH + 4, W - 28); g += chip.s;
       const out = [{ h: 'Parts' }, ...els.map(e => ({ l: e.name + (e.shunt ? ', shunt' : ', series'), v: e.val, eng: e.isC ? 'F' : 'H', hl: true })),
         { l: 'Load resistance', v: RL, eng: 'Ω' }, { h: 'Response from these parts' },
         { l: 'Loss at cutoff', v: -gain(v.fc), u: 'dB' }, { l: lp ? 'Rejection at 2 × cutoff' : 'Rejection at cutoff / 2', v: -gain(lp ? 2 * v.fc : v.fc / 2), u: 'dB' },
         { l: lp ? 'Rejection at 10 × cutoff' : 'Rejection at cutoff / 10', v: -gain(lp ? 10 * v.fc : v.fc / 10), u: 'dB' }];
       const warn = pr.load !== 1 ? [['warn', `An even-order Chebyshev ladder needs unequal terminations: use a ${eng(RL, 'Ω', 3)} load, or pick an odd order to keep both ends at ${eng(Z0, 'Ω')}.`]] : [];
       return {
-        svg: [svgWrap(W, 200, g, 'LC ladder schematic'), plotSVG({ series: [{ pts: fs.map(f => [f, gain(f)]), name: 'Insertion gain, dB' }], xlog: true, xl: 'Frequency, Hz', ymin: -80, ymax: 0, vl: [{ x: v.fc, label: 'fc' }] })],
+        svg: [svgWrap(W, nrow * rowH + 4 + chip.h, g, 'LC ladder schematic'), plotSVG({ series: [{ pts: fs.map(f => [f, gain(f)]), name: 'Insertion gain, dB' }], xlog: true, xl: 'Frequency, Hz', ymin: -80, ymax: 0, vl: [{ x: v.fc, label: 'fc', v, k: 'fc' }] })],
         out, warn, note: 'Ideal lossless parts. Real inductors add loss and self-resonance, so check the built filter against this curve.'
       };
     }
@@ -202,14 +211,28 @@ tool({
       const maxR = Math.max(...stages.map(s => s.first ? s.R : Math.max(s.R1, s.R2))), minR = Math.min(...stages.map(s => s.first ? s.R : Math.min(s.R1, s.R2)));
       if (maxR > 1e6) warn.push(['warn', 'Some resistors are above 1 MΩ. Use a larger base capacitor to bring them down.']);
       if (minR < 500) warn.push(['warn', 'Some resistors are below 500 Ω and will load the op-amp. Use a smaller base capacitor.']);
-      const a = lp ? 'r' : 'c', b = lp ? 'c' : 'r', nm = lp ? ['R1', 'R2', 'C1', 'C2'] : ['C1', 'C2', 'R1', 'R2'];
-      const g = SK.term(36, 110, 'Vin', 'middle') + SK.part(a, 40, 110, 130, 110, nm[0]) + SK.dot(130, 110) + SK.part(a, 130, 110, 220, 110, nm[1]) + SK.dot(220, 110) + SK.wire(220, 110, 250, 110) +
-        SK.part(b, 220, 110, 220, 180, nm[3]) + SK.gnd(220, 180) + SK.wire(130, 110, 130, 30) + SK.part(b, 130, 30, 340, 30, nm[2]) + SK.wire(340, 30, 340, 95) +
-        SK.opamp(250, 95, false) + SK.wire(250, 80, 236, 80, 236, 56, 340, 56) + SK.dot(340, 56) + SK.wire(310, 95, 400, 95) + SK.dot(340, 95) + SK.term(404, 95, 'Vout', 'start');
+      /* one schematic per stage, carrying that stage's part values. The base capacitor is editable wherever it appears. */
+      const a = lp ? 'r' : 'c', b = lp ? 'c' : 'r', SW = 330, SH = 218, cols = DW(700) >= 2 * SW ? 2 : 1, isBase = x => Math.abs(x - C) <= 1e-9 * C;
+      const pv = (t, x, plain) => t === 'r' ? [eng(x, 'Ω', 3)] : isBase(x) && !plain ? [eng(x, 'F', 3), v, 'C'] : [eng(x, 'F', 3)];
+      const stage = (s, i) => {
+        SK.W = SW; SK.xmap = [[36, 22], [40, 26], [130, 98], [220, 170], [236, 184], [250, 196], [310, 256], [340, 276], [400, 300], [404, 304]];
+        let g = SK.txt(36, -4, `Stage ${i + 1}: ${s.first ? 'first order' : 'Q ' + fmt(s.q, 3)}, f0 ${eng(s.f0, 'Hz', 3)}`, 'start', '') +
+          SK.term(36, 110, i ? '' : 'Vin', 'middle') + SK.opamp(250, 95, false) + SK.wire(250, 80, 236, 80, 236, 56, 340, 56, 340, 95) + SK.dot(340, 95) + SK.wire(310, 95, 400, 95) + SK.term(404, 95, i === stages.length - 1 ? 'Vout' : '', 'middle') + SK.dot(220, 110) + SK.wire(220, 110, 250, 110) + SK.gnd(220, 176);
+        if (s.first) g += SK.part(a, 40, 110, 220, 110, lp ? 'R' : 'C', ...pv(a, lp ? s.R : s.C)) + SK.part(b, 220, 110, 220, 176, lp ? 'C' : 'R', ...pv(b, lp ? s.C : s.R));
+        else {
+          const tv = pv(b, lp ? s.C1 : s.R1), tn = lp ? 'C1' : 'R1', tx = (SK.mx(130) + SK.mx(340)) / 2, km = SK.xmap;
+          g += SK.part(a, 40, 110, 130, 110, lp ? 'R1' : 'C1', ...pv(a, lp ? s.R1 : s.C1)) + SK.dot(130, 110) + SK.part(a, 130, 110, 220, 110, lp ? 'R2' : 'C2', ...pv(a, lp ? s.R2 : s.C2, true)) +
+            SK.part(b, 220, 110, 220, 176, lp ? 'C2' : 'R2', ...pv(b, lp ? s.C2 : s.R2)) + SK.wire(130, 110, 130, 40) + SK.part(b, 130, 40, 340, 40) + SK.wire(340, 40, 340, 56) + SK.dot(340, 56);
+          SK.xmap = null; g += tv[2] ? SK.ed(v, 'C', tx, 20, 'middle', tn + ' ') : SK.txt(tx, 22, tn + ' ' + tv[0], 'middle', 'k-t k-v'); SK.xmap = km;
+        }
+        SK.xmap = null;
+        return `<g transform="translate(${(i % cols) * SW} ${20 + Math.floor(i / cols) * SH})">${g}</g>`;
+      };
+      const sch = stages.map(stage).join('');
       return {
-        svg: [plotSVG({ series: [{ pts: fs.map(f => [f, mag(f)]), name: 'Chosen parts' }, { pts: [] }, { pts: fs.map(f => [f, mag(f, true)]), name: 'Ideal' }], xlog: true, xl: 'Frequency, Hz', yl: 'Gain, dB', ymin: -60, ymax: 5, vl: [{ x: v.fc, label: 'fc' }] }),
-          svgWrap(480, 215, g, 'Sallen-Key stage schematic')],
-        cap: 'One unity-gain Sallen-Key stage. Stages are cascaded lowest Q first.', out, warn,
+        svg: [plotSVG({ series: [{ pts: fs.map(f => [f, mag(f)]), name: 'Chosen parts' }, { pts: [] }, { pts: fs.map(f => [f, mag(f, true)]), name: 'Ideal' }], xlog: true, xl: 'Frequency, Hz', yl: 'Gain, dB', ymin: -60, ymax: 5, vl: [{ x: v.fc, label: 'fc', v, k: 'fc' }] }),
+          svgWrap(cols * SW, Math.ceil(stages.length / cols) * SH + 6, sch, 'Schematic of each stage with its part values')],
+        cap: 'Unity-gain Sallen-Key stages, cascaded lowest Q first. Each stage output feeds the next stage input.', out, warn,
         note: 'Chebyshev cutoff is the edge of the ripple band. Pick an op-amp with gain-bandwidth of at least 100 × Q × cutoff so its own roll-off does not shift the response.'
       };
     }

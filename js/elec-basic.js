@@ -23,10 +23,11 @@ tool({
         case 'PI': V = P / I; R = V / I; break;
         case 'PR': V = Math.sqrt(P * R); I = V / R; break;
       }
-      const g = SK.part('v', 70, 150, 70, 50, 'V', eng(V, 'V'), v, 'V') + SK.wire(70, 50, 300, 50) + SK.part('r', 300, 50, 300, 150, 'R', eng(R, 'Ω'), v, 'R') + SK.wire(300, 150, 70, 150) +
-        SK.arrow(150, 38, 215, 38) + SK.ed(v, 'I', 182, 28, 'middle', 'I = ', 'I = ' + eng(I, 'A')) + SK.ed(v, 'P', 385, 105, 'start', 'P = ', 'P = ' + eng(P, 'W'));
+      const W = DW(400), xl = 40, xr = W - 96, xm = (xl + 70 + xr - 14) / 2; SK.W = W;
+      const g = SK.part('v', xl, 150, xl, 50, 'V', eng(V, 'V'), v, 'V') + SK.wire(xl, 50, xr, 50) + SK.part('r', xr, 50, xr, 150, 'R', eng(R, 'Ω'), v, 'R') + SK.wire(xr, 150, xl, 150) +
+        SK.arrow(xm - 30, 38, xm + 30, 38) + SK.ed(v, 'I', xm, 27, 'middle', 'I = ', 'I = ' + eng(I, 'A')) + SK.ed(v, 'P', xm, 176, 'middle', 'P = ', 'P = ' + eng(P, 'W'));
       return {
-        svg: svgWrap(480, 200, g, 'Source driving a resistor'),
+        svg: svgWrap(W, 190, g, 'Source driving a resistor'),
         out: [{ l: 'Voltage', v: V, eng: 'V', hl: !v.pair.includes('V') }, { l: 'Current', v: I, eng: 'A', hl: !v.pair.includes('I') },
           { l: 'Resistance', v: R, eng: 'Ω', hl: !v.pair.includes('R') }, { l: 'Power', v: P, eng: 'W', hl: !v.pair.includes('P') },
           { l: 'Conductance', v: 1 / R, eng: 'S' }, { l: 'Energy per hour', v: P, eng: 'Wh' }]
@@ -65,10 +66,13 @@ tool({
       out.push({ l: 'Ratio Vout/Vin', v: Vo / Vin }, { l: 'Supply current', v: I, eng: 'A' }, { l: 'Source resistance seen by load', v: Rth, eng: 'Ω' },
         { l: 'Power in R1', v: I * I * R1, eng: 'W' }, { l: 'Power in R2', v: (Vo * Vo) / R2, eng: 'W' });
       if (RL > 0 && RL < 10 * Rth) warn.push(['warn', 'The load is less than 10 times the divider source resistance, so the output moves noticeably with load.']);
-      let g = SK.term(60, 40) + SK.ed(v, 'Vin', 60, 28, 'middle', 'Vin ') + SK.wire(64, 40, 200, 40) + SK.part('r', 200, 40, 200, 120, 'R1', eng(R1, 'Ω'), v, 'R1') + SK.dot(200, 120) +
-        SK.part('r', 200, 120, 200, 200, 'R2', eng(R2, 'Ω'), v, 'R2') + SK.gnd(200, 200) + SK.wire(200, 120, 400, 120) + SK.term(404, 120, 'Vout ' + eng(Vo, 'V'), 'start');
-      if (RL > 0) g += SK.dot(320, 120) + SK.part('r', 320, 120, 320, 200, 'RL', eng(RL, 'Ω'), v, 'RL') + SK.gnd(320, 200);
-      return { svg: svgWrap(540, 235, g, 'Voltage divider schematic'), out, warn };
+      const W = DW(420), xr = 84, xo = W - 22, xL = W - 136, des = v.mode === 'd'; SK.W = W;
+      let g = SK.term(26, 40) + SK.ed(v, 'Vin', 26, 27, 'middle', 'Vin ') + SK.wire(30, 40, xr, 40) + SK.part('r', xr, 40, xr, 120, 'R1', eng(R1, 'Ω'), v, 'R1') + SK.dot(xr, 120) +
+        SK.part('r', xr, 120, xr, 200, 'R2', eng(R2, 'Ω'), v, 'R2') + SK.gnd(xr, 200) + SK.wire(xr, 120, xo - 4, 120) + SK.term(xo, 120) +
+        (des ? SK.ed(v, 'Vt', xo + 4, 107, 'end', 'target ') + SK.txt(xo + 4, 138, 'Vout ' + eng(Vo, 'V'), 'end', 'k-t k-v') : SK.txt(xo + 4, 110, 'Vout ' + eng(Vo, 'V'), 'end', 'k-t k-v'));
+      if (des) g += SK.ed(v, 'Id', 14, 200, 'start', 'I ');
+      g += RL > 0 ? SK.dot(xL, 120) + SK.part('r', xL, 120, xL, 200, 'RL', eng(RL, 'Ω'), v, 'RL') + SK.gnd(xL, 200) : SK.ed(v, 'RL', xo + 4, 200, 'end', 'load ');
+      return { svg: svgWrap(W, 225, g, 'Voltage divider schematic'), out, warn };
     }
   }
 });
@@ -127,10 +131,11 @@ tool({
         <td><button type="button" class="linkbtn" data-del="${i}" aria-label="Remove ${nm[i].name}">Remove</button></td></tr>`).join('');
     }
     function draw(s, nm) {
-      const W = 600, H = 330, n = s.nodes.length, pos = {};
+      VISW = paneWidth($('#k-vis', root), [$('.rcol', root), root]);
+      const W = DW(600), H = 330, n = s.nodes.length, pos = {}, rx = Math.min(210, W / 2 - 62); SK.W = W;
       const lab = { _lab: {} }; rows.forEach((r, i) => { lab._lab['v' + i] = r.val + ' ' + UN[r.type]; });
       const order = [s.ref, ...s.un];
-      order.forEach((nd, k) => { const a = Math.PI / 2 + k * 2 * Math.PI / n; pos[nd] = [W / 2 + 210 * Math.cos(a), H / 2 - 8 + 115 * Math.sin(a)]; });
+            order.forEach((nd, k) => { const a = Math.PI / 2 + k * 2 * Math.PI / n; pos[nd] = [W / 2 + rx * Math.cos(a), H / 2 - 8 + 115 * Math.sin(a)]; });
       const groups = {};
       s.br.forEach(b => { const k = Math.min(b.r.a, b.r.b) + '-' + Math.max(b.r.a, b.r.b); (groups[k] = groups[k] || []).push(b); });
       let g = '';
@@ -142,7 +147,7 @@ tool({
         if (o) g += SK.wire(p[0], p[1], sa[0], sa[1]) + SK.wire(q[0], q[1], sb[0], sb[1]);
         /* part() puts + of a source, and the arrow head, at its second point */
         const fromLo = b.r.a === lo, first = b.r.type === 'V' ? (fromLo ? sb : sa) : (fromLo ? sa : sb), second = first === sa ? sb : sa;
-        g += SK.part({ R: 'r', V: 'v', I: 'i' }[b.r.type], first[0], first[1], second[0], second[1], `${b.r.name} · ${eng(Math.abs(b.i), 'A', 3)}`, eng(b.r.val, UN[b.r.type]), lab, 'v' + s.br.indexOf(b));
+        g += SK.part({ R: 'r', V: 'v', I: 'i' }[b.r.type], first[0], first[1], second[0], second[1], `${b.r.name} · ${eng(Math.abs(b.i), 'A', 3)}`, eng(b.r.val, UN[b.r.type]), lab, 'v' + s.br.indexOf(b), { away: [W / 2, H / 2 - 8] });
       });
       for (const nd of s.nodes) {
         const p = pos[nd];
@@ -200,5 +205,6 @@ tool({
       else if (t.id === 'k-reset') { rows = DEF(); paintRows(); update(); }
     });
     paintRows(); update();
+    if (window.ResizeObserver) { let w0 = root.clientWidth; new ResizeObserver(() => { const w = root.clientWidth; if (root.isConnected && Math.abs(w - w0) > 8) { w0 = w; update(); } }).observe(root); }
   }
 });

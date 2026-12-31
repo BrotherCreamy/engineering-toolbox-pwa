@@ -36,17 +36,20 @@ function dcdcTool(topo, name, desc, def) {
         if (!warn.length) warn.push(['good', `Continuous conduction down to ${eng(Icrit, 'A')} load.`]);
         /* waveform: two periods */
         const T = 1 / f, lo = Math.max(Ival, 0), pts = [[0, lo], [D * T, Ipk], [T, lo], [T + D * T, Ipk], [2 * T, lo]];
+        SK.W = 330; SK.xmap = [[40, 22], [44, 26], [150, 102], [180, 118], [290, 196], [300, 204], [400, 262], [404, 266]];
         const lv = eng(L, 'H'), sch = buck
-          ? SK.term(40, 60, 'Vin', 'middle') + SK.part('sw', 44, 60, 150, 60, 'Q') + SK.dot(150, 60) + SK.part('l', 150, 60, 290, 60, 'L', lv) + SK.dot(290, 60) + SK.wire(290, 60, 400, 60) + SK.term(404, 60, 'Vout', 'start') +
+          ? SK.term(40, 60, 'Vin', 'middle') + SK.part('sw', 44, 60, 150, 60, 'Q') + SK.dot(150, 60) + SK.part('l', 150, 60, 290, 60, 'L', lv) + SK.dot(290, 60) + SK.wire(290, 60, 400, 60) + SK.term(404, 60, 'Vout', 'middle') +
             SK.part('d', 150, 150, 150, 60, 'D') + SK.part('c', 290, 60, 290, 150, 'Cout') + SK.wire(150, 150, 290, 150) + SK.gnd(220, 150)
           : boost
-            ? SK.term(40, 60, 'Vin', 'middle') + SK.part('l', 44, 60, 180, 60, 'L', lv) + SK.dot(180, 60) + SK.part('d', 180, 60, 300, 60, 'D') + SK.dot(300, 60) + SK.wire(300, 60, 400, 60) + SK.term(404, 60, 'Vout', 'start') +
+            ? SK.term(40, 60, 'Vin', 'middle') + SK.part('l', 44, 60, 180, 60, 'L', lv) + SK.dot(180, 60) + SK.part('d', 180, 60, 300, 60, 'D') + SK.dot(300, 60) + SK.wire(300, 60, 400, 60) + SK.term(404, 60, 'Vout', 'middle') +
               SK.part('sw', 180, 60, 180, 150, 'Q') + SK.part('c', 300, 60, 300, 150, 'Cout') + SK.wire(180, 150, 300, 150) + SK.gnd(240, 150)
-            : SK.term(40, 60, 'Vin', 'middle') + SK.part('sw', 44, 60, 180, 60, 'Q') + SK.dot(180, 60) + SK.part('d', 300, 60, 180, 60, 'D') + SK.dot(300, 60) + SK.wire(300, 60, 400, 60) + SK.term(404, 60, '−Vout', 'start') +
+            : SK.term(40, 60, 'Vin', 'middle') + SK.part('sw', 44, 60, 180, 60, 'Q') + SK.dot(180, 60) + SK.part('d', 300, 60, 180, 60, 'D') + SK.dot(300, 60) + SK.wire(300, 60, 400, 60) + SK.term(404, 60, '−Vout', 'middle') +
               SK.part('l', 180, 60, 180, 150, 'L', lv) + SK.part('c', 300, 60, 300, 150, 'Cout') + SK.wire(180, 150, 300, 150) + SK.gnd(240, 150);
-        const live = SK.ed(v, 'Vin', 44, 92, 'middle') + SK.ed(v, 'Vo', 446, 92, 'middle') + SK.ed(v, 'Io', 446, 118, 'middle');
+        SK.xmap = null;
+        const chip = SK.chips(v, [['f', 'f'], ['r', 'ripple'], ['dV', 'ΔVout'], ['Vd', 'Vdiode'], ['Ls', 'L (0 = auto)']], 12, 176, 306);
+        const live = SK.ed(v, 'Vin', 26, 114, 'middle') + SK.ed(v, 'Vo', 296, 92, 'middle') + SK.ed(v, 'Io', 296, 118, 'middle') + SK.txt(296, 140, 'load', 'middle') + chip.s;
         return {
-          svg: [svgWrap(500, 185, sch + live, name + ' power stage'),
+          svg: [svgWrap(330, 176 + chip.h, sch + live, name + ' power stage'),
             plotSVG({ series: [{ pts, name: 'Inductor current, A', area: true }, { pts: [[0, IL], [2 * T, IL]], name: 'Average' }], xl: 'Time', xfmt: t => eng(t, 's', 3), ymin: 0, h: 210 })],
           out: [{ l: 'Duty cycle', v: D * 100, u: '%', hl: true }, { l: v.Ls > 0 ? 'Inductor (chosen)' : 'Inductor (suggested, E12)', v: L, eng: 'H', hl: true }, { l: 'Minimum inductance for target ripple', v: Lmin, eng: 'H' },
             { l: 'Output capacitance, minimum', v: Cmin, eng: 'F', hl: true }, { l: 'Output capacitor ESR, maximum', v: esr, eng: 'Ω' },
@@ -95,15 +98,21 @@ tool({
       const Ths = v.Ta + Phs * Rth, Tls = v.Ta + Pls * Rth, Pout = v.V * D * v.I, worst = Math.max(Phs, Pls), RcaMax = (v.Tj - v.Ta) / worst - v.Rjc;
       const items = [['High-side conduction', hsC], ['High-side switching', sw], ['Reverse recovery', rr], ['Low-side conduction', lsC], ['Dead-time diode', dt], ['Gate drive', gate]].filter(x => x[1] > 0);
       const mx = Math.max(...items.map(x => x[1]));
-      let g = ''; items.forEach((it, i) => { const y = 14 + i * 26, w = Math.max(2, it[1] / mx * 250); g += SK.txt(160, y + 13, it[0], 'end') + `<rect class="${i < 3 ? 'k-fill2' : 'k-fill'}" x="168" y="${y}" width="${r2(w)}" height="16"/>` + SK.txt(174 + w, y + 13, eng(it[1], 'W', 3), 'start', 'k-t k-v'); });
-      const y0 = 30 + items.length * 26, lad = (x, T, lab) => `<circle class="k-solid" cx="${x}" cy="${y0 + 22}" r="5"/>` + SK.txt(x, y0 + 8, lab) + SK.txt(x, y0 + 46, fmt(T, 3) + ' °C', 'middle', 'k-t k-v');
-      g += SK.txt(40, y0 + 26, 'High side', 'start') + lad(150, Ths, 'Junction') + SK.part('r', 155, y0 + 22, 295, y0 + 22) + lad(300, v.Ta + Phs * v.Rca, 'Case') + SK.part('r', 305, y0 + 22, 445, y0 + 22) + lad(450, v.Ta, 'Ambient');
+      const W = DW(520), bw = W - 222; SK.W = W;
+      let g = ''; items.forEach((it, i) => { const y = 8 + i * 24, w = Math.max(2, it[1] / mx * bw); g += SK.txt(150, y + 13, it[0], 'end') + `<rect class="${i < 3 ? 'k-fill2' : 'k-fill'}" x="156" y="${y}" width="${r2(w)}" height="16"/>` + SK.txt(162 + w, y + 13, eng(it[1], 'W', 3), 'start', 'k-t k-v'); });
+      /* thermal path of the high-side FET: junction, case, ambient, with the two thermal resistances between them */
+      const y0 = 26 + items.length * 24, ty = y0 + 50, xj = 44, xc = W / 2, xa = W - 44;
+      const node = (x, lab) => `<circle class="k-solid" cx="${x}" cy="${ty}" r="5"/>` + SK.txt(x, ty + 22, lab);
+      g += SK.txt(14, y0 + 6, 'Thermal path, high-side FET', 'start', '') + node(xj, 'Junction') + SK.txt(xj, ty + 38, fmt(Ths, 3) + ' °C', 'middle', 'k-t k-v') + SK.part('r', xj + 5, ty, xc - 5, ty) + SK.ed(v, 'Rjc', (xj + xc) / 2, ty - 16) +
+        node(xc, 'Case') + SK.txt(xc, ty + 38, fmt(v.Ta + Phs * v.Rca, 3) + ' °C', 'middle', 'k-t k-v') + SK.part('r', xc + 5, ty, xa - 5, ty) + SK.ed(v, 'Rca', (xc + xa) / 2, ty - 16) + node(xa, 'Ambient') + SK.ed(v, 'Ta', xa, ty + 42);
+      const chip = SK.chips(v, [['V', 'bus'], ['I', 'load'], ['D', 'duty'], ['f', 'f'], ['Rds', 'Rds(on)'], ['Vsd', 'Vsd'], ['td', 'dead time'], ['Qrr', 'Qrr'], ['Qsw', 'Qsw'], ['Ig', 'Igate'], ['Qg', 'Qg'], ['Vg', 'Vgate'], ['Tj', 'Tj limit']], 12, ty + 60, W - 24);
+      g += chip.s;
       const warn = [];
       if (Math.max(Ths, Tls) > v.Tj) warn.push(['bad', `Junction temperature exceeds the ${fmt(v.Tj)} °C limit. ${RcaMax > 0 ? 'Case-to-ambient resistance must be ' + fmt(RcaMax, 3) + ' °C/W or lower.' : 'No heatsink can fix this: reduce losses with a lower Rds(on), faster gate drive or lower frequency.'}`]);
       else warn.push(['good', `Junctions stay ${fmt(v.Tj - Math.max(Ths, Tls), 3)} °C below the limit.`]);
       if (2 * (tsw + v.td) * v.f > 0.1) warn.push(['warn', 'Switching edges and dead time take more than 10% of the period. Expect duty-cycle distortion; lower the frequency or drive the gate harder.']);
       return {
-        svg: svgWrap(520, y0 + 60, g, 'Loss breakdown and thermal path'),
+        svg: svgWrap(W, ty + 60 + chip.h, g, 'Loss breakdown, thermal path and operating point'),
         out: [{ l: 'Total loss in the leg', v: tot, eng: 'W', hl: true }, { l: 'Stage efficiency', v: Pout / (Pout + tot) * 100, u: '%', hl: true }, { l: 'Power delivered', v: Pout, eng: 'W' },
           { h: 'High-side MOSFET' }, { l: 'Conduction', v: hsC, eng: 'W' }, { l: 'Switching', v: sw, eng: 'W' }, { l: 'Reverse recovery', v: rr, eng: 'W' }, { l: 'Total', v: Phs, eng: 'W' }, { l: 'Junction temperature', v: Ths, u: '°C', hl: true },
           { h: 'Low-side MOSFET' }, { l: 'Conduction', v: lsC, eng: 'W' }, { l: 'Dead-time diode', v: dt, eng: 'W' }, { l: 'Total', v: Pls, eng: 'W' }, { l: 'Junction temperature', v: Tls, u: '°C', hl: true },
@@ -148,18 +157,19 @@ tool({
       if (Ibat > 150) warn.push(['warn', `Peak battery current is ${eng(Ibat, 'A', 3)}. A higher battery voltage would bring cable size and losses down.`]);
       if (s * VocC > 0.95 * v.Vmax) warn.push(['warn', `Cold string voltage is within 5% of the controller limit. Exceeding it damages the controller, so confirm the coldest temperature for the site.`]);
       /* block diagram */
-      const cols = Math.min(p, 6), cw = 16, chh = 22; let g = '';
-      for (let j = 0; j < cols; j++) for (let i = 0; i < Math.min(s, 5); i++) g += `<rect class="k-fill" x="${20 + j * (cw + 4)}" y="${42 + i * (chh + 4)}" width="${cw}" height="${chh}"/>`;
-      const ax = 20 + cols * (cw + 4) + 6, box = (x, t1, t2) => `<rect class="k-solid" x="${x}" y="62" width="104" height="56" rx="3"/>` + SK.txt(x + 52, 86, t1, 'middle', '') + SK.txt(x + 52, 104, t2, 'middle', 'k-t k-v');
-      const bx = Math.max(ax + 40, 170);
-      g += SK.txt(20, 16, `${s} in series × ${p} parallel`, 'start') + SK.txt(20, 32, eng(arr, 'W', 3) + ' array', 'start', 'k-t k-v') +
-        SK.arrow(ax, 90, bx - 4, 90, 'k-w') + box(bx, 'Controller', '≥ ' + eng(Icc * 1.25, 'A', 2)) + SK.arrow(bx + 104, 90, bx + 140, 90, 'k-w') + box(bx + 144, 'Battery ' + Vb + ' V', eng(batAh, 'Ah', 3)) +
-        SK.arrow(bx + 248, 90, bx + 284, 90, 'k-w') + box(bx + 288, 'Inverter', '≥ ' + eng(v.Pk * 1.25, 'W', 2));
-      const W = bx + 410, by = 186, sc = (W - 190) / Math.max(prod, v.E);
-      g += SK.txt(150, by + 13, 'Daily production', 'end') + `<rect class="k-fill2" x="158" y="${by}" width="${r2(prod * sc)}" height="16"/>` +
-        SK.txt(150, by + 37, 'Daily use', 'end') + `<rect class="k-fill" x="158" y="${by + 24}" width="${r2(v.E * sc)}" height="16"/>`;
+      const W = DW(520), cols = Math.min(p, 6), nr = Math.min(s, 5), gx = 14 + cols * 17 + 12; SK.W = W; let g = '';
+      for (let j = 0; j < cols; j++) for (let i = 0; i < nr; i++) g += `<rect class="k-fill" x="${14 + j * 17}" y="${46 + i * 21}" width="14" height="18"/>`;
+      const c1 = SK.chips(v, [['Wp', 'panel'], ['Voc', 'Voc'], ['Isc', 'Isc'], ['tc', 'tc'], ['Tmin', 'coldest'], ['psh', 'sun'], ['der', 'eff.']], gx, 42, W - gx - 10);
+      const yb = 46 + Math.max(nr * 21, c1.h) + 26, bwd = Math.min(104, (W - 28 - 32) / 3), gap = (W - 28 - 3 * bwd) / 2;
+      const box = (i, t1, t2) => { const x = 14 + i * (bwd + gap); return `<rect class="k-solid" x="${r2(x)}" y="${yb}" width="${r2(bwd)}" height="52" rx="3"/>` + SK.txt(x + bwd / 2, yb + 21, t1, 'middle', '') + SK.txt(x + bwd / 2, yb + 40, t2, 'middle', 'k-t k-v') + (i ? SK.arrow(x - gap + 2, yb + 26, x - 2, yb + 26, 'k-w') : ''); };
+      const c2 = SK.chips(v, [['Vmax', 'max PV'], ['days', 'autonomy'], ['dod', 'DoD'], ['Pk', 'peak load']], 14, yb + 60, W - 28);
+      const by = yb + 60 + c2.h + 14, sc = (W - 232) / Math.max(prod, v.E);
+      g += SK.txt(14, 16, `${s} in series × ${p} parallel`, 'start') + SK.txt(14, 33, eng(arr, 'W', 3) + ' array', 'start', 'k-t k-v') + c1.s +
+        SK.arrow(14 + bwd / 2, yb - 22, 14 + bwd / 2, yb - 3, 'k-w') + box(0, 'Controller', '≥ ' + eng(Icc * 1.25, 'A', 2)) + box(1, 'Battery ' + Vb + ' V', eng(batAh, 'Ah', 3)) + box(2, 'Inverter', '≥ ' + eng(v.Pk * 1.25, 'W', 2)) + c2.s +
+        SK.txt(126, by + 13, 'Daily production', 'end') + `<rect class="k-fill2" x="132" y="${by}" width="${r2(prod * sc)}" height="16"/>` + SK.txt(138 + prod * sc, by + 13, eng(prod, 'Wh', 3), 'start', 'k-t k-v') +
+        SK.txt(126, by + 39, 'Daily use', 'end') + `<rect class="k-fill" x="132" y="${by + 26}" width="${r2(v.E * sc)}" height="16"/>` + SK.ed(v, 'E', 144 + v.E * sc, by + 40, 'start');
       return {
-        svg: svgWrap(W, 236, g, 'Solar system block diagram and daily energy balance'),
+        svg: svgWrap(W, by + 54, g, 'Solar system block diagram and daily energy balance'),
         out: [{ h: 'Array' }, { l: 'Panels needed', v: N, hl: true }, { l: 'Layout', t: `${s} in series × ${p} in parallel` }, { l: 'Array power installed', v: arr, eng: 'W' },
           { l: 'Daily production, worst month', v: prod, eng: 'Wh' }, { l: 'Margin over daily use', v: (prod / v.E - 1) * 100, u: '%' },
           { h: 'String voltage' }, { l: 'Panel Voc when cold', v: VocC, eng: 'V' }, { l: 'Maximum panels per string', v: sMax }, { l: 'String Voc when cold', v: s * VocC, eng: 'V', hl: true }, { l: 'Array short-circuit current × 1.25', v: p * v.Isc * 1.25, eng: 'A' },

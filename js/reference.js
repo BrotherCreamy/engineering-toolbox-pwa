@@ -70,44 +70,45 @@ tool({
       const H = iso286(v.size, v.hl, +v.hg), S = iso286(v.size, v.sl, +v.sg), cmax = H[0] - S[1], cmin = H[1] - S[0];
       const kind = cmin >= 0 ? ['good', 'Clearance fit'] : cmax <= 0 ? ['bad', 'Interference fit'] : ['warn', 'Transition fit'];
       const name = `${v.hl}${v.hg}/${v.sl}${v.sg}`, pre = FITS.find(f => f[0] === name), sg = x => (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x), 4);
-      const lim = d => (v.size + d / 1000).toFixed(4).replace(/0$/, ''), W = 560;
+      const lim = d => (v.size + d / 1000).toFixed(4).replace(/0$/, ''), W = DW(560); SK.W = W;
       const cl = c => (c >= 0 ? fmt(c, 4) + ' µm clearance' : fmt(-c, 4) + ' µm interference');
-      /* 1. tolerance zones to scale, with the loosest and tightest fit dimensioned between them */
+      /* 1. tolerance zones about the zero line, to scale in micrometres, with the loosest and tightest fit dimensioned beside them */
       const hi = Math.max(H[0], S[0], 0), lo = Math.min(H[1], S[1], 0), sc = 150 / ((hi - lo) || 1), Y = d => 52 + (hi - d) * sc;
-      const zone = (x, dv, cls, lab) => `<rect class="${cls}" x="${x}" y="${r2(Y(dv[0]))}" width="96" height="${r2(Math.max(2, (dv[0] - dv[1]) * sc))}"/>` + SK.txt(x + 48, Y(dv[0]) - 6, sg(dv[0]), 'middle', 'k-t k-v') + SK.txt(x + 48, Y(dv[1]) + 15, sg(dv[1]), 'middle', 'k-t k-v') + SK.txt(x + 48, 24, lab, 'middle', '');
-      const lead = d => `<path class="k-dash" d="M96 ${r2(Y(d))}H506"/>`;
-      const g1 = lead(H[0]) + lead(H[1]) + lead(S[0]) + lead(S[1]) + `<path class="k-thin" d="M30 ${r2(Y(0))}H${W - 20}"/>` + SK.txt(34, Y(0) - 6, '0', 'start') + SK.txt(34, Y(0) + 16, 'zero line', 'start') +
-        zone(100, H, 'k-fill', 'Hole ' + v.hl + v.hg) + zone(232, S, 'k-fill2', 'Shaft ' + v.sl + v.sg) +
-        SK.dimV(366, Math.min(Y(H[0]), Y(S[1])), Math.max(Y(H[0]), Y(S[1])), '') + SK.txt(366, 224, 'loosest', 'middle') + SK.txt(366, 240, cl(cmax), 'middle', 'k-t k-v') +
-        SK.dimV(500, Math.min(Y(H[1]), Y(S[0])), Math.max(Y(H[1]), Y(S[0])), '') + SK.txt(500, 224, 'tightest', 'middle') + SK.txt(500, 240, cl(cmin), 'middle', 'k-t k-v') +
-        SK.txt(W - 20, 22, 'nominal size', 'end') + SK.ed(v, 'size', W - 20, 44, 'end') + SK.txt(30, 240, 'micrometres, to scale', 'start');
-      /* 2. the two extreme assemblies, with the gap or overlap exaggerated */
-      const dmax = Math.max(Math.abs(H[0]), Math.abs(H[1]), Math.abs(S[0]), Math.abs(S[1]), 1), R = 58, ex = 15 / dmax, B = 84;
-      const asm = (cx, hd, sd, t1, t2, c) => {
-        const cy = 126, rh = R + hd * ex, rs = R + sd * ex;
-        return `<path class="k-solid" fill-rule="evenodd" d="M${cx - B} ${cy - B}h${2 * B}v${2 * B}h${-2 * B}zM${r2(cx + rh)} ${cy}a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(-2 * rh)} 0a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(2 * rh)} 0"/>` +
-          `<circle class="k-fill2" cx="${cx}" cy="${cy}" r="${r2(rs)}"/>` + (rs > rh ? `<path class="k-badf" fill-rule="evenodd" d="M${r2(cx + rs)} ${cy}a${r2(rs)} ${r2(rs)} 0 1 0 ${r2(-2 * rs)} 0a${r2(rs)} ${r2(rs)} 0 1 0 ${r2(2 * rs)} 0M${r2(cx + rh)} ${cy}a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(-2 * rh)} 0a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(2 * rh)} 0"/>` : '') +
-          `<path class="k-dash" d="M${cx - 12} ${cy}h24M${cx} ${cy - 12}v24"/>` + SK.txt(cx, 14, t1, 'middle', '') + SK.txt(cx, 30, t2, 'middle') + SK.txt(cx, cy + B + 18, cl(c), 'middle', 'k-t k-v');
+      const dx1 = W - 96, dx2 = W - 34, room = dx1 - 34 - 40, zw = Math.min(96, (room - 12) / 2), zg = Math.min(40, room - 2 * zw), zx = 40 + (room - 2 * zw - zg) / 2;
+      const zone = (x, dv, cls, lab) => `<rect class="${cls}" x="${r2(x)}" y="${r2(Y(dv[0]))}" width="${r2(zw)}" height="${r2(Math.max(2, (dv[0] - dv[1]) * sc))}"/>` + SK.txt(x + zw / 2, Y(dv[0]) - 6, sg(dv[0]), 'middle', 'k-t k-v') + SK.txt(x + zw / 2, Y(dv[1]) + 15, sg(dv[1]), 'middle', 'k-t k-v') + SK.txt(x + zw / 2, 24, lab, 'middle', '');
+      const leadr = d => `<path class="k-dash" d="M${r2(zx)} ${r2(Y(d))}H${W - 22}"/>`;
+      const span = (x, a, b, t, c) => SK.dimV(x, Math.min(Y(a), Y(b)), Math.max(Y(a), Y(b)), '') + SK.txt(x, 24, t, 'middle', '') + SK.txt(x, 234, fmt(Math.abs(c), 4) + ' µm', 'middle', 'k-t k-v') + SK.txt(x, 250, c >= 0 ? 'gap' : 'overlap', 'middle');
+      const g1 = leadr(H[0]) + leadr(H[1]) + leadr(S[0]) + leadr(S[1]) + `<path class="k-thin" d="M26 ${r2(Y(0))}H${W - 14}"/>` + SK.txt(20, Y(0) + 4, '0', 'end') +
+        zone(zx, H, 'k-fill', 'Hole ' + v.hl + v.hg) + zone(zx + zw + zg, S, 'k-fill2', 'Shaft ' + v.sl + v.sg) +
+        span(dx1, H[0], S[1], 'loosest', cmax) + span(dx2, H[1], S[0], 'tightest', cmin) + SK.ed(v, 'size', 14, 248, 'start', 'nominal ');
+      /* 2. the two extreme assemblies in section. Both use the same exaggeration, so the gaps can be compared by eye. */
+      const dmax = Math.max(Math.abs(H[0]), Math.abs(H[1]), Math.abs(S[0]), Math.abs(S[1]), 1), B = Math.min(84, (W - 40) / 4), R = B * 0.7, ex = B * 0.12 / dmax;
+      const asm = (cx, hd, sd, t1, t2, t3, c) => {
+        const cy = 62 + B, rh = R + hd * ex, rs = R + sd * ex;
+        return `<path class="k-solid" fill-rule="evenodd" d="M${r2(cx - B)} ${r2(cy - B)}h${r2(2 * B)}v${r2(2 * B)}h${r2(-2 * B)}zM${r2(cx + rh)} ${cy}a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(-2 * rh)} 0a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(2 * rh)} 0"/>` +
+          `<circle class="k-fill2" cx="${r2(cx)}" cy="${cy}" r="${r2(rs)}"/>` + (rs > rh ? `<path class="k-badf" fill-rule="evenodd" d="M${r2(cx + rs)} ${cy}a${r2(rs)} ${r2(rs)} 0 1 0 ${r2(-2 * rs)} 0a${r2(rs)} ${r2(rs)} 0 1 0 ${r2(2 * rs)} 0M${r2(cx + rh)} ${cy}a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(-2 * rh)} 0a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(2 * rh)} 0"/>` : '') +
+          `<path class="k-dash" d="M${r2(cx - 12)} ${cy}h24M${r2(cx)} ${cy - 12}v24"/>` + SK.txt(cx, 14, t1, 'middle', '') + SK.txt(cx, 32, t2, 'middle') + SK.txt(cx, 48, t3, 'middle') + SK.txt(cx, cy + B + 20, cl(c), 'middle', 'k-t k-v');
       };
-      const g2 = asm(150, H[0], S[1], 'Loosest', 'largest hole, smallest shaft', cmax) + asm(410, H[1], S[0], 'Tightest', 'smallest hole, largest shaft', cmin);
-      /* 3. where each deviation letter sits, tap to choose */
-      const q = d => Math.sign(d) * Math.sqrt(Math.abs(d)), strip = (y0, hole, sel, key, grade) => {
+      const g2 = asm(W / 4 + 2, H[0], S[1], 'Loosest', 'largest hole,', 'smallest shaft', cmax) + asm(3 * W / 4 - 2, H[1], S[0], 'Tightest', 'smallest hole,', 'largest shaft', cmin);
+      /* 3. where each deviation letter sits at this size and grade, to scale. Tap a bar to choose that letter. */
+      const pitch = (W - 34) / FIT_LETTERS.length, bwd = Math.min(24, pitch - 6), sh = 96;
+      const strip = (y0, hole, sel, key, grade) => {
         const bars = FIT_LETTERS.map(l => { try { return iso286(v.size, hole ? l.toUpperCase() : l, grade); } catch (e) { return null; } });
-        const all = bars.filter(Boolean).flat().map(q), top = Math.max(0, ...all), bot = Math.min(0, ...all), h = 74, YY = d => y0 + (top - q(d)) / ((top - bot) || 1) * h;
-        let s = `<path class="k-thin" d="M30 ${r2(YY(0))}H${W - 14}"/>` + SK.txt(26, YY(0) + 4, '0', 'end');
+        const all = bars.filter(Boolean).flat(), top = Math.max(0, ...all), bot = Math.min(0, ...all), YY = d => y0 + (top - d) / ((top - bot) || 1) * sh;
+        let st = `<path class="k-thin" d="M26 ${r2(YY(0))}H${W - 6}"/>` + SK.txt(20, YY(0) + 4, '0', 'end');
         FIT_LETTERS.forEach((l, i) => {
-          const L = hole ? l.toUpperCase() : l, x = 40 + i * 34, b = bars[i], on = L === sel;
-          s += `<g data-set="${key}:${L}" role="button" aria-label="${hole ? 'Hole' : 'Shaft'} ${L}"><rect x="${x - 3}" y="${y0 - 6}" width="34" height="${h + 34}" fill="transparent"/>` +
-            (b ? `<rect class="${on ? 'k-fill2' : 'k-fill'}" x="${x}" y="${r2(YY(b[0]))}" width="24" height="${r2(Math.max(3, YY(b[1]) - YY(b[0])))}"/>` : '') +
-            `<text x="${x + 12}" y="${y0 + h + 20}" text-anchor="middle" class="${on ? 'k-ed' : 'k-t'}">${L}</text>` + (on ? `<path class="k-acc" d="M${x} ${y0 + h + 25}h24"/>` : '') + '</g>';
+          const L = hole ? l.toUpperCase() : l, x = 30 + i * pitch, b = bars[i], on = L === sel;
+          st += `<g data-set="${key}:${L}" role="button" aria-label="${hole ? 'Hole' : 'Shaft'} ${L}"><rect x="${r2(x - 3)}" y="${y0 - 6}" width="${r2(pitch)}" height="${sh + 34}" fill="transparent"/>` +
+            (b ? `<rect class="${on ? 'k-fill2' : 'k-fill'}" x="${r2(x)}" y="${r2(YY(b[0]))}" width="${r2(bwd)}" height="${r2(Math.max(3, YY(b[1]) - YY(b[0])))}"/>` : '') +
+            `<text x="${r2(x + bwd / 2)}" y="${y0 + sh + 20}" text-anchor="middle" class="${on ? 'k-ed' : 'k-t'}">${L}</text>` + (on ? `<path class="k-acc" d="M${r2(x)} ${y0 + sh + 25}h${r2(bwd)}"/>` : '') + '</g>';
         });
-        return s;
+        return st;
       };
-      const g3 = SK.txt(30, 16, `Holes at IT${v.hg}`, 'start', '') + strip(30, true, v.hl, 'hl', +v.hg) + SK.txt(30, 156, `Shafts at IT${v.sg}`, 'start', '') + strip(170, false, v.sl, 'sl', +v.sg);
-      const exag = ex / (R / (v.size * 500));
+      const g3 = SK.txt(14, 16, `Holes at IT${v.hg}`, 'start', '') + strip(30, true, v.hl, 'hl', +v.hg) + SK.txt(14, 30 + sh + 52, `Shafts at IT${v.sg}`, 'start', '') + strip(30 + sh + 66, false, v.sl, 'sl', +v.sg);
+      const exag = 2 * ex / (R / (v.size * 500));
       return {
-        svg: [svgWrap(W, 252, g1, 'Tolerance zones of hole and shaft about the zero line'), svgWrap(W, 240, g2, 'Loosest and tightest assemblies'), svgWrap(W, 282, g3, 'Position of each deviation letter, tap to choose')],
-        cap: `Gap or overlap drawn about ${fmt(exag, 2)} times larger than life. Tap a bar in the letter chart to pick that letter.`,
+        svg: [svgWrap(W, 262, g1, 'Tolerance zones of hole and shaft about the zero line'), svgWrap(W, 62 + 2 * B + 30, g2, 'Loosest and tightest assemblies'), svgWrap(W, 2 * sh + 130, g3, 'Position of each deviation letter, tap to choose')],
+        cap: `Zones and letter chart are to scale in micrometres. The two assemblies exaggerate the gap or overlap about ${fmt(exag, 2)} times, both by the same amount. Tap a bar in the letter chart to pick that letter.`,
         out: [{ l: 'Fit', t: `<b>${fmt(v.size, 6)} ${name}</b> <span class="pill ${kind[0]}">${kind[1]}</span>` },
           { l: cmax >= 0 ? 'Maximum clearance' : 'Minimum interference', v: Math.abs(cmax), u: 'µm', hl: true }, { l: cmin >= 0 ? 'Minimum clearance' : 'Maximum interference', v: Math.abs(cmin), u: 'µm', hl: true },
           { h: `Hole ${v.hl}${v.hg}` }, { l: 'Deviations', t: `${sg(H[0])} / ${sg(H[1])} µm` }, { l: 'Maximum size', t: lim(H[0]) + ' mm' }, { l: 'Minimum size', t: lim(H[1]) + ' mm' }, { l: 'Tolerance', v: H[0] - H[1], u: 'µm' },
@@ -140,13 +141,14 @@ tool({
       $$('#mt-rows tr', root).forEach(tr => tr.classList.toggle('on', +tr.dataset.k === m[0]));
       const d = m[0], p = st.p, t = threadGeom(d, p), name = `M${d}${p === m[1] ? '' : ' × ' + p}`;
       /* basic profile, three pitches, external thread below the major diameter line */
-      const u = 60, x0 = 80, yM = 60, yN = yM + 0.541266 * u, y2 = yM + 0.32476 * u; let path = `M${x0 - 0.125 * u} ${yN}`;
+      VISW = paneWidth($('#mt-vis', root), [$('.rcol', root), root]);
+      const W = DW(520), x0 = 24, u = Math.min(64, (W - 150) / 3.875), yM = 56, yN = yM + 0.541266 * u, y2 = yM + 0.32476 * u; let path = `M${r2(x0 - 0.125 * u)} ${r2(yN)}`;
       for (let k = 0; k < 4; k++) { const x = x0 + k * u; path += `L${r2(x - 0.125 * u)} ${r2(yN)}L${r2(x + 0.1875 * u)} ${yM}L${r2(x + 0.3125 * u)} ${yM}L${r2(x + 0.625 * u)} ${r2(yN)}`; }
-      const xe = x0 + 3.875 * u, g = `<path class="k-fill" d="${path}L${r2(xe)} ${r2(yN)}V${yN + 46}H${r2(x0 - 0.125 * u)}Z"/>` +
-        `<path class="k-dash" d="M50 ${yM}H${xe + 30}M50 ${r2(y2)}H${xe + 30}M50 ${r2(yN)}H${xe + 30}"/>` +
-        SK.txt(xe + 36, yM + 4, 'major ' + fmt(d, 5), 'start') + SK.txt(xe + 36, y2 + 4, 'pitch ' + fmt(t.d2, 5), 'start') + SK.txt(xe + 36, yN + 4, 'minor ' + fmt(t.d1, 5), 'start') +
-        SK.dimH(x0 + 0.25 * u, x0 + 1.25 * u, yM - 22, 'P ' + p) + SK.txt(x0 + 1.75 * u, yN + 30, '60° flanks', 'middle');
-      $('#mt-vis', root).innerHTML = svgWrap(560, 170, g, 'ISO metric thread profile') + `<p class="cap">${name}: basic profile of the external thread, dimensions in mm</p>`;
+      const xe = x0 + 3.875 * u, lx = xe + 26, g = `<path class="k-fill" d="${path}L${r2(xe)} ${r2(yN)}V${r2(yN + 44)}H${r2(x0 - 0.125 * u)}Z"/>` +
+        `<path class="k-dash" d="M10 ${yM}H${r2(lx - 6)}M10 ${r2(y2)}H${r2(lx - 6)}M10 ${r2(yN)}H${r2(lx - 6)}"/>` +
+        SK.txt(lx, yM - 2, 'major ' + fmt(d, 5), 'start') + SK.txt(lx, y2 + 5, 'pitch ' + fmt(t.d2, 5), 'start') + SK.txt(lx, Math.max(yN + 5, y2 + 21), 'minor ' + fmt(t.d1, 5), 'start') +
+        SK.dimH(x0 + 0.25 * u, x0 + 1.25 * u, yM - 20, 'P ' + p) + SK.txt(x0 + 1.75 * u, yN + 30, '60° flanks', 'middle');
+      $('#mt-vis', root).innerHTML = svgWrap(W, yN + 56, g, 'ISO metric thread profile') + `<p class="cap">${name}: basic profile of the external thread, dimensions in mm</p>`;
       const r = (l, v, u, hl) => `<div class="r${hl ? ' hl' : ''}"><div class="l">${l}</div><div class="v"><span>${v}</span>${u ? `<em>${u}</em>` : ''}</div></div>`;
       $('#mt-res', root).innerHTML = `<div class="rlist">${r('Tap drill', fmt(t.tap, 4), 'mm', 1)}${r('Clearance hole, medium', m[3][1], 'mm', 1)}${r('Clearance hole, fine', m[3][0], 'mm')}${r('Clearance hole, coarse', m[3][2], 'mm')}
         <div class="rh">Thread</div>${r('Major diameter', d, 'mm')}${r('Pitch diameter', fmt(t.d2, 5), 'mm')}${r('Minor diameter, internal', fmt(t.d1, 5), 'mm')}${r('Minor diameter, external root', fmt(t.d3, 5), 'mm')}${r('Tensile stress area', fmt(t.As, 4), 'mm²')}${r('Thread depth, external', fmt(0.613435 * p, 4), 'mm')}
@@ -159,5 +161,6 @@ tool({
       if (b) { st.p = +b.dataset.p; update(); } else if (tr) { st.d = +tr.dataset.k; st.p = 0; update(); $('.calc', root).scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     });
     update();
+    if (window.ResizeObserver) { let w0 = root.clientWidth; new ResizeObserver(() => { const w = root.clientWidth; if (root.isConnected && Math.abs(w - w0) > 8) { w0 = w; update(); } }).observe(root); }
   }
 });

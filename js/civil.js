@@ -18,21 +18,21 @@ tool({
     ],
     compute(v) {
       const n = v.nk === 'c' ? v.n : +v.nk, S = v.S / 100, y = v.y, warn = []; let A, P, T, g = '', full = null;
-      const W = 560, H = 230;
+      const W = DW(560); let H = 226; SK.W = W;
       if (v.shape === 'pipe') {
         const D = v.D; if (y > D) throw new Error('depth is more than the pipe diameter');
         const th = 2 * Math.acos(clamp(1 - 2 * y / D, -1, 1)); A = D * D / 8 * (th - Math.sin(th)); P = D * th / 2; T = D * Math.sin(th / 2);
         const Af = Math.PI * D * D / 4; full = Af * (1 / n) * (D / 4) ** (2 / 3) * Math.sqrt(S);
-        const R = 85, cx = W / 2, cy = 110, hw = R * Math.sin(th / 2), wy = cy + R - y / D * 2 * R;
+        H = 240; const R = 85, cx = Math.min(W / 2, W - 182), cy = 110, hw = R * Math.sin(th / 2), wy = cy + R - y / D * 2 * R;
         g = (y >= D ? `<circle class="k-water" cx="${cx}" cy="${cy}" r="${R}"/>` : `<path class="k-water" d="M${r2(cx - hw)} ${r2(wy)}A${R} ${R} 0 ${th > Math.PI ? 1 : 0} 0 ${r2(cx + hw)} ${r2(wy)}Z"/>`) +
           `<circle class="k-w" cx="${cx}" cy="${cy}" r="${R}"/><path class="k-acc" d="M${r2(cx - hw)} ${r2(wy)}H${r2(cx + hw)}"/>` + SK.dimV(cx + R + 26, wy, cy + R, fmt(y * 1000, 4) + ' mm', 1, undefined, v, 'y') + SK.dimH(cx - R, cx + R, cy + R + 26, 'D ' + fmt(D * 1000, 4) + ' mm', undefined, v, 'D');
       } else {
         const z = v.shape === 'trap' ? v.z : 0; A = (v.b + z * y) * y; P = v.b + 2 * y * Math.sqrt(1 + z * z); T = v.b + 2 * z * y;
-        const dTot = y * 1.35, wTot = v.b + 2 * z * dTot, s = Math.min(330 / wTot, 130 / dTot), cx = W / 2 - 20, by = 170;
+        const dTot = y * 1.35, wTot = v.b + 2 * z * dTot, s = Math.min((W - 170) / wTot, 130 / dTot), cx = W / 2 - 24, by = 46 + dTot * s; H = by + 46;
         const xb = v.b * s / 2, xt = xb + z * dTot * s, xw = xb + z * y * s, ty = by - dTot * s, wy = by - y * s;
         g = `<path class="k-water" d="M${r2(cx - xw)} ${r2(wy)}L${r2(cx - xb)} ${by}H${r2(cx + xb)}L${r2(cx + xw)} ${r2(wy)}Z"/>` +
           `<path class="k-w" d="M${r2(cx - xt - 30)} ${r2(ty)}H${r2(cx - xt)}L${r2(cx - xb)} ${by}H${r2(cx + xb)}L${r2(cx + xt)} ${r2(ty)}H${r2(cx + xt + 30)}"/><path class="k-acc" d="M${r2(cx - xw)} ${r2(wy)}H${r2(cx + xw)}"/>` +
-          SK.dimH(cx - xb, cx + xb, by + 28, fmt(v.b, 4) + ' m', undefined, v, 'b') + SK.dimV(cx + xt + 46, wy, by, fmt(y, 4) + ' m', 1, undefined, v, 'y') + SK.txt(cx, wy - 8, 'surface width ' + fmt(T, 4) + ' m');
+          SK.dimH(cx - xb, cx + xb, by + 28, fmt(v.b, 4) + ' m', undefined, v, 'b') + SK.dimV(cx + xt + 46, wy, by, fmt(y, 4) + ' m', 1, undefined, v, 'y') + SK.txt(cx, ty - 12, 'surface width ' + fmt(T, 4) + ' m');
       }
       const R = A / P, V = (1 / n) * R ** (2 / 3) * Math.sqrt(S), Q = V * A, Dh = A / T, Fr = T > 0 ? V / Math.sqrt(9.80665 * Dh) : 0;
       const regime = Fr < 0.95 ? ['good', 'Subcritical (tranquil)'] : Fr > 1.05 ? ['warn', 'Supercritical (rapid)'] : ['warn', 'Near critical'];
@@ -42,7 +42,8 @@ tool({
       const out = [{ l: 'Flow rate', v: Q, dim: 'flow', unit: 'L/s', hl: true }, { l: 'Velocity', v: V, dim: 'vel', unit: 'm/s', hl: true }, { l: 'Froude number', v: Fr }, { l: 'Flow regime', t: `<span class="pill ${regime[0]}">${regime[1]}</span>` },
         { h: 'Section' }, { l: 'Flow area', v: A, dim: 'area', unit: 'm²' }, { l: 'Wetted perimeter', v: P, dim: 'len', unit: 'm' }, { l: 'Hydraulic radius', v: R, dim: 'len', unit: 'm' }, { l: 'Surface width', v: T, dim: 'len', unit: 'm' }];
       if (full !== null) out.push({ h: 'Pipe' }, { l: 'Capacity flowing full', v: full, dim: 'flow', unit: 'L/s' }, { l: 'Share of full capacity', v: Q / full * 100, u: '%' }, { l: 'Depth / diameter', v: y / v.D * 100, u: '%' });
-      return { svg: svgWrap(W, H, g, 'Channel cross-section with water level', 'grid'), out, warn,
+      const chip = SK.chips(v, [['z', 'side slope z'], ['S', 'bed slope'], ['n', 'n']], 12, H, W - 24);
+      return { svg: svgWrap(W, H + chip.h, g + chip.s, 'Channel cross-section with water level', 'grid'), out, warn,
         note: 'V = (1/n) · R^(2/3) · S^(1/2), uniform flow in SI units. Roughness values are typical mid-range figures; a circular pipe carries its maximum flow at about 94% depth, slightly more than when full.' };
     }
   }
@@ -67,17 +68,19 @@ tool({
     ],
     compute(v) {
       const each = v.shape === 'slab' ? v.L * v.W * v.T : v.shape === 'block' ? v.L * v.W * v.H : Math.PI * v.D * v.D / 4 * v.H, net = each * v.N, tot = net * (1 + v.waste / 100);
-      let g;
+      const Wd = DW(560); SK.W = Wd; let g, gh = 214;
       if (v.shape === 'round') {
-        const s = Math.min(150 / v.D, 130 / v.H), rx = v.D * s / 2, ry = rx * 0.32, h = v.H * s, cx = 280, ty = 40;
+        const s = Math.min(150 / v.D, 130 / v.H), rx = v.D * s / 2, ry = rx * 0.32, h = v.H * s, cx = Wd / 2 - 20, ty = 40; gh = ty + h + ry + 46;
         g = `<path class="k-fill" d="M${cx - rx} ${ty}v${h}a${rx} ${ry} 0 0 0 ${2 * rx} 0v${-h}"/><ellipse class="k-fill" cx="${cx}" cy="${ty}" rx="${rx}" ry="${ry}"/>` + SK.dimH(cx - rx, cx + rx, ty + h + ry + 28, fmt(v.D * 1000, 4) + ' mm', undefined, v, 'D') + SK.dimV(cx + rx + 24, ty, ty + h, fmt(v.H * 1000, 4) + ' mm', 1, undefined, v, 'H');
       } else {
-        const t = v.shape === 'slab' ? v.T : v.H, s = Math.min(260 / v.L, 220 / v.W, 90 / t), l = v.L * s, w = v.W * s * 0.5, hh = Math.max(4, t * s), dx = w * 0.8, dy = w * 0.6, x0 = (560 - l - dx) / 2, y0 = 30 + dy;
+        const t = v.shape === 'slab' ? v.T : v.H, s = Math.min((Wd - 180) / (v.L + 0.4 * v.W), 220 / v.W, 90 / t), l = v.L * s, w = v.W * s * 0.5, hh = Math.max(4, t * s), dx = w * 0.8, dy = w * 0.6, x0 = Math.max(86, (Wd - l - dx) / 2), y0 = 30 + dy;
+        gh = y0 + hh + 44;
         g = `<path class="k-fill" d="M${x0} ${y0}h${l}v${hh}h${-l}z"/><path class="k-fill" d="M${x0} ${y0}l${dx} ${-dy}h${l}l${-dx} ${dy}z"/><path class="k-fill" d="M${x0 + l} ${y0}l${dx} ${-dy}v${hh}l${-dx} ${dy}z"/>` +
           SK.dimH(x0, x0 + l, y0 + hh + 28, fmt(v.L, 4) + ' m', undefined, v, 'L') + SK.ed(v, 'W', x0 + l + dx / 2 + 16, y0 - dy / 2 + hh + 16, 'start') + SK.dimV(x0 - 18, y0, y0 + hh, fmt(t * 1000, 4) + ' mm', -1, undefined, v, v.shape === 'slab' ? 'T' : 'H');
       }
+      const chip = SK.chips(v, [['N', 'how many'], ['waste', 'waste'], ['rho', 'density'], ['bag', 'bag yield']], 12, gh, Wd - 24);
       return {
-        svg: svgWrap(560, 220, g, 'Concrete element', 'grid'),
+        svg: svgWrap(Wd, gh + chip.h, g + chip.s, 'Concrete element', 'grid'),
         out: [{ l: 'Volume to order', v: tot, dim: 'vol', unit: 'm³', hl: true }, { l: 'Net volume', v: net, dim: 'vol', unit: 'm³' }, { l: 'Mass', v: tot * v.rho, dim: 'mass', unit: 't' }, { l: 'Premix bags', v: Math.ceil(tot / v.bag - 1e-9), hl: true }],
         note: 'Ready-mix is usually ordered in 0.2 m³ steps. For a slab on ground, uneven subgrade can add more than the allowance, so check the average depth.'
       };

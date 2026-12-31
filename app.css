@@ -125,7 +125,7 @@ details.road summary{cursor:pointer;font:600 18px var(--f-display);letter-spacin
 @media (max-width:819px){.laybar{display:flex} .calc{display:flex;flex-direction:column;align-items:stretch} .rcol{display:contents}
   .calc.lay-d .visual{order:1} .calc.lay-d .inputs{order:2} .calc.lay-d .results{order:3}
   .calc.lay-f .inputs{order:1} .calc.lay-f .results{order:2} .calc.lay-f .visual{order:3}}
-@media (max-width:560px){.visual svg{min-width:var(--mw,0)} .visual svg:not(.plot) text{font-size:14px} .visual svg:not(.plot) .k-t{font-size:13.5px}}
+@media (max-width:560px){.pane.visual{padding:10px 8px}}
 .pane{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px;min-width:0}
 .pane>h2{font:600 15px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);margin-bottom:10px;display:flex;align-items:center}
 .pane>h2 .linkbtn{margin-left:auto}
@@ -150,8 +150,7 @@ details.road summary{cursor:pointer;font:600 18px var(--f-display);letter-spacin
 .visual{position:relative;background-color:var(--surface);overflow-x:auto}
 /* grid paper only behind to-scale 2D drawings */
 .visual svg.grid{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px}
-.visual svg{display:block;width:100%;height:auto;max-height:440px;margin:0 auto}
-.visual svg.plot{max-height:320px}
+.visual svg{display:block;max-width:100%;height:auto;margin:0 auto}
 .visual .cap{font-size:12px;color:var(--ink2);margin:6px 0 0;font-family:var(--f-mono)}
 .vstack{display:flex;flex-direction:column;gap:12px}
 
@@ -194,7 +193,7 @@ svg .k-w{fill:none;stroke:var(--draw);stroke-width:1;stroke-linejoin:round;strok
 svg .k-b{fill:var(--surface);stroke:var(--draw);stroke-width:1;stroke-linejoin:round}
 svg .k-f{fill:var(--draw);stroke:none}
 svg .k-d{fill:var(--draw)}
-svg .k-t{fill:var(--ink2);font-size:11.5px}
+svg .k-t{fill:var(--ink2)}
 svg .k-v{fill:var(--accent);font-weight:500}
 svg .k-edg{cursor:pointer;outline-offset:2px}
 svg .k-edb{fill:var(--paper);stroke:var(--accent);stroke-width:1;stroke-dasharray:3 2}
@@ -210,7 +209,7 @@ svg .tr-dot{fill:var(--line)}
 svg .tr-t{stroke:var(--draw)} svg .tr-c{stroke:var(--accent)} svg .tr-0{stroke:var(--ink2)}
 svg line.tr-sel{stroke-dasharray:7 4}
 svg .tr-t,svg .tr-c,svg .tr-0{stroke-width:1}
-svg text.tr-lab{font-size:11px;font-weight:500;stroke:var(--surface);stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round}
+svg text.tr-lab{font-size:12px;font-weight:500;stroke:var(--surface);stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round}
 svg text.tr-lab.tr-t{fill:var(--draw)} svg text.tr-lab.tr-c{fill:var(--accent)} svg text.tr-lab.tr-0{fill:var(--ink2)}
 svg text.tr-lab.tr-ld{fill:var(--ink)} svg text.tr-lab.tr-rc{fill:var(--good)}
 svg text.tr-ed{font-size:11px;font-weight:500;fill:var(--accent)}
@@ -225,6 +224,7 @@ svg .k-badf{fill:var(--bad);fill-opacity:.55;stroke:none}
 svg .k-pm{fill:var(--draw);font-size:12px;font-weight:500}
 svg .k-thin{fill:none;stroke:var(--ink2);stroke-width:1}
 svg .k-dim{fill:none;stroke:var(--ink2);stroke-width:1}
+svg .k-dimd{fill:var(--ink2)}
 svg .k-dash{fill:none;stroke:var(--ink2);stroke-width:1;stroke-dasharray:5 4}
 svg .k-acc{fill:none;stroke:var(--accent);stroke-width:1;stroke-linejoin:round}
 svg .k-accf{fill:var(--accent);stroke:none}
@@ -242,6 +242,7 @@ svg.plot .a0{fill:var(--accent);fill-opacity:.12;stroke:none}
 svg.plot .a1{fill:var(--draw);fill-opacity:.12;stroke:none}
 svg.plot .mk{stroke:var(--ink2);stroke-width:1;stroke-dasharray:4 3}
 svg.plot text{font-size:11px;fill:var(--ink2)}
+svg.plot text.k-ed{font-size:12px;fill:var(--accent)}
 
 /* ---------- simulator ---------- */
 .simwrap{display:flex;flex-direction:column;gap:10px}

@@ -178,7 +178,7 @@ tool({
         const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
         const le = S.els.find(x => x.lab && px >= x.lab[0] && px <= x.lab[0] + x.lab[2] && py >= x.lab[1] && py <= x.lab[1] + x.lab[3]);
         if (le) { if (le !== sel) { sel = le; hist.length = 0; paintInsp(); } edEl = le; sed.value = le.val; sed.classList.remove('bad'); sed.hidden = false;
-          sed.style.left = clamp(le.lab[0] + le.lab[2] / 2 - 57, 2, Math.max(2, cv.clientWidth - 118)) + 'px'; sed.style.top = (le.lab[1] - 9) + 'px'; sed.focus(); sed.select(); return; }
+          sed.style.left = clamp(le.lab[0] + le.lab[2] / 2 - 57, 2, Math.max(2, cv.clientWidth - 118)) + 'px'; sed.style.top = (le.lab[1] - 9) + 'px'; sed.focus(); sed.select(); activeEditor = { el: sed, close: closeEd }; return; }
       }
       try { cv.setPointerCapture(e.pointerId); } catch (x) {}
       const p = gp(e); down = { s: snap(p), cur: snap(p), moved: false };
@@ -219,7 +219,7 @@ tool({
       else if (t.id === 'sim-spf') { spf = +t.value; persist(); }
     });
     const sed = $('#sim-ed', root); let edEl = null;
-    const closeEd = () => { edEl = null; sed.hidden = true; };
+    const closeEd = () => { if (activeEditor && activeEditor.el === sed) activeEditor = null; edEl = null; sed.hidden = true; };
     sed.addEventListener('input', () => {
       if (!edEl) return; const x = parseEng(sed.value), bad = !isFinite(x) || ('rcl'.includes(edEl.t) && !(x > 0));
       sed.classList.toggle('bad', bad); if (bad) return;

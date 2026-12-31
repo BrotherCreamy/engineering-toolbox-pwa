@@ -49,15 +49,22 @@ const SEC_INPUTS = (pre, showIf = () => true) => [
   { k: 'tf', label: 'Flange thickness', dim: 'len', unit: 'mm', val: 8, pos: true, show: v => showIf(v) && ['ibeam', 'channel', 'tee'].includes(v[pre]) },
   { k: 'tw', label: 'Web thickness', dim: 'len', unit: 'mm', val: 5, pos: true, show: v => showIf(v) && ['ibeam', 'channel', 'tee'].includes(v[pre]) }
 ];
+/* Cross-section to scale with every dimension on it: overall sizes as dimension lines, thicknesses on leaders at the right. */
 function sectionSVG(shape, p, lab, v) {
-  const W = 300, H = 250, s = Math.min(170 / p.W, 170 / p.H), ox = (W - p.W * s) / 2 + 10, oy = (H + p.H * s) / 2 - 8;
+  const W = 330, H = 240, s = Math.min(150 / p.W, 150 / p.H), ox = 171 - p.W * s / 2, oy = 112 + p.H * s / 2; SK.W = W;
   const X = x => r2(ox + x * s), Y = y => r2(oy - y * s); let g = '';
   if (p.round) g = `<circle class="k-fill" cx="${X(p.cx)}" cy="${Y(p.cy)}" r="${r2(p.W * s / 2)}"/>` + (p.di > 0 ? `<circle cx="${X(p.cx)}" cy="${Y(p.cy)}" r="${r2(p.di * s / 2)}" style="fill:var(--surface);stroke:var(--draw);stroke-width:1"/>` : '');
   else for (const [x, y, w, hh, sg] of p.R) g += `<rect ${sg > 0 ? 'class="k-fill"' : 'style="fill:var(--surface);stroke:var(--draw);stroke-width:1"'} x="${X(x)}" y="${Y(y + hh)}" width="${r2(w * s)}" height="${r2(hh * s)}"/>`;
-  g += `<path class="k-dash" d="M${X(-0.12 * p.W)} ${Y(p.cy)}H${X(1.12 * p.W)}M${X(p.cx)} ${Y(-0.1 * p.H)}V${Y(1.1 * p.H)}"/><circle class="k-accf" cx="${X(p.cx)}" cy="${Y(p.cy)}" r="3.5"/>` +
-    SK.txt(ox + p.W * s * 1.12 + 5, oy - p.cy * s + 4, 'x', 'start') + SK.txt(X(p.cx), Y(1.1 * p.H) - 4, 'y') +
-    SK.dimH(X(0), X(p.W), oy + 26, lab[0], undefined, v, p.round ? 'd' : 'b') + (p.round ? '' : SK.dimV(ox - 22, Y(p.H), Y(0), lab[1], -1, undefined, v, 'h'));
-  return svgWrap(W, H, g, 'Cross-section with centroid and axes', 'grid');
+  const yc = +Y(p.cy), lx = +X(p.W) + 12, up = Math.min(+Y(p.H) + 8, yc - 32), dn = Math.max(+Y(p.H * 0.3), yc + 32);
+  g += `<path class="k-dash" d="M${X(-0.12 * p.W)} ${yc}H${X(1.12 * p.W)}M${X(p.cx)} ${Y(-0.1 * p.H)}V${Y(1.1 * p.H)}"/><circle class="k-accf" cx="${X(p.cx)}" cy="${yc}" r="3.5"/>` +
+    SK.txt(ox + p.W * s * 1.12 + 5, yc + 4, 'x', 'start') + SK.txt(+X(p.cx), +Y(1.1 * p.H) - 4, 'y') +
+    SK.dimH(+X(0), +X(p.W), oy + 34, lab[0], undefined, v, p.round ? 'd' : 'b') + (p.round ? '' : SK.dimV(+X(0) - 20, +Y(p.H), +Y(0), lab[1], -1, undefined, v, 'h'));
+  const q = v || {};
+  if (shape === 'tube') { const rm = (p.W + p.di) / 4; g += SK.lead(+X(p.cx + rm * 0.82), +Y(p.cy + rm * 0.57), lx, up, v, 't', 't '); }
+  else if (shape === 'rhs') g += SK.lead(+X(p.W - q.t / 2), +Y(p.H * 0.78), lx, up, v, 't', 't ');
+  else if (shape === 'angle') g += SK.lead(+X(p.W * 0.8), +Y(q.t / 2), lx, dn, v, 't', 't ');
+  else if (shape === 'ibeam' || shape === 'channel' || shape === 'tee') g += SK.lead(+X(p.W * 0.86), +Y(p.H - q.tf / 2), lx, up, v, 'tf', 'tf ') + SK.lead(+X(shape === 'channel' ? q.tw / 2 : p.W / 2), +Y(p.H * 0.3), lx, dn, v, 'tw', 'tw ');
+  return svgWrap(W, H, g, 'Cross-section with centroid, axes and dimensions', 'grid');
 }
 const SHAPES = [['rect', 'Rectangle'], ['rhs', 'Rectangular hollow section'], ['round', 'Round bar'], ['tube', 'Round tube'], ['ibeam', 'I-beam'], ['channel', 'Channel'], ['tee', 'Tee'], ['angle', 'Angle']];
 const mmf = x => fmt(x * 1000, 4) + ' mm';
@@ -125,10 +132,10 @@ tool({
     compute(v) {
       const pt = v.c.endsWith('p'); if (pt && v.a > v.L) throw new Error('the load position is beyond the end of the beam');
       const E = v.mat === 'custom' ? v.E : MATERIALS[v.mat][1];
-      let I = v.I, cd = v.cdist; if (v.sec !== 'custom') { const p = sectionProps(v.sec, v); I = p.Ix; cd = p.cyMax; }
+      let I = v.I, cd = v.cdist, secP = null; if (v.sec !== 'custom') { secP = sectionProps(v.sec, v); I = secP.Ix; cd = secP.cyMax; }
       const s = beamSolve(v.c, v.L, v.P, v.a, v.w, E * I), sig = Math.abs(s.Mmax) * cd / I, ratio = Math.abs(s.ymax) > 0 ? v.L / Math.abs(s.ymax) : Infinity;
       /* beam sketch: load, supports with reactions, and the deflected shape (exaggerated) */
-      const BW = narrow() ? 400 : 600, x0 = narrow() ? 46 : 80, x1 = BW - x0, by = 92, X = x => x0 + x / v.L * (x1 - x0), down = (pt ? v.P : v.w) >= 0, kN = f => fmt(Math.abs(f) / 1000, 3) + ' kN';
+      const BW = DW(600), x0 = BW < 440 ? 44 : 80, x1 = BW - x0, by = 92, X = x => x0 + x / v.L * (x1 - x0), down = (pt ? v.P : v.w) >= 0, kN = f => fmt(Math.abs(f) / 1000, 3) + ' kN';
       const wall = x => `<path class="k-solid" d="M${x - 5} ${by - 30}h10v60h-10z"/>`, pin = x => `<path class="k-b" d="M${x} ${by + 4}l-11 18h22z"/>`, roll = x => pin(x) + `<path class="k-thin" d="M${x - 14} ${by + 26}h28"/>`;
       let g = `<rect class="k-fill" x="${x0}" y="${by - 4}" width="${x1 - x0}" height="8"/>`;
       g += s.ends === 'ss' ? pin(x0) + roll(x1) : s.ends === 'c' ? wall(x0) : wall(x0) + wall(x1);
@@ -137,12 +144,13 @@ tool({
       const dmx = X(s.xy), dmy = by - s.ymax * dsc;
       if (ym > 0) g += `<path class="k-acc" d="${dp}"/><circle class="k-accf" cx="${r2(dmx)}" cy="${r2(dmy)}" r="4"/>` + SK.txt(clamp(dmx, x0 + 70, x1 - 70), dmy + (s.ymax < 0 ? 18 : -10), 'deflects ' + fmt(ym * 1000, 3) + ' mm here', 'middle', 'k-t k-v');
       if (pt) g += `<g data-drag="a" data-map="${x0} ${x1} 0 ${v.L}"><rect x="${r2(X(v.a) - 20)}" y="${down ? by - 56 : by + 6}" width="40" height="50" fill="transparent"/>` + SK.arrow(X(v.a), down ? by - 54 : by + 54, X(v.a), down ? by - 6 : by + 6) + `<circle class="k-accf" cx="${r2(X(v.a))}" cy="${down ? by - 54 : by + 54}" r="5"/></g>` + SK.ed(v, 'P', X(v.a), down ? by - 66 : by + 78, 'middle', '', kN(v.P));
-      else { for (let i = 0; i <= 10; i++) g += SK.arrow(x0 + i * (x1 - x0) / 10, down ? by - 38 : by + 38, x0 + i * (x1 - x0) / 10, down ? by - 6 : by + 6); g += `<path class="k-acc" d="M${x0} ${down ? by - 38 : by + 38}H${x1}"/>` + SK.ed(v, 'w', (x0 + x1) / 2, down ? by - 48 : by + 60, 'middle', '', fmt(Math.abs(v.w) / 1000, 4) + ' kN/m'); }
+      else { for (let i = 0; i <= 10; i++) g += SK.arrow(x0 + i * (x1 - x0) / 10, down ? by - 38 : by + 38, x0 + i * (x1 - x0) / 10, down ? by - 6 : by + 6); g += `<path class="k-acc" d="M${x0} ${down ? by - 38 : by + 38}H${x1}"/>` + SK.ed(v, 'w', (x0 + x1) / 2, down ? by - 50 : by + 60, 'middle', '', fmt(Math.abs(v.w) / 1000, 4) + ' kN/m'); }
       /* reactions */
-      const ry = by + 62, reac = (x, R, lab) => (Math.abs(R) > 1e-9 ? `<path class="tr-reac" d="M${x} ${R > 0 ? ry : ry - 26}V${R > 0 ? ry - 26 : ry}M${x - 5} ${R > 0 ? ry - 19 : ry - 7}L${x} ${R > 0 ? ry - 26 : ry}L${x + 5} ${R > 0 ? ry - 19 : ry - 7}"/>` : '') + SK.txt(x, ry + 14, lab + ' ' + kN(R), 'middle', 'k-t');
-      g += reac(x0, s.RA, s.ends === 'c' ? 'wall' : 'left') + (s.RB !== undefined ? reac(x1, s.RB, 'right') : '');
+      const ry = by + 62, reac = (x, R, lab, anc) => (Math.abs(R) > 1e-9 ? `<path class="tr-reac" d="M${x} ${R > 0 ? ry : ry - 26}V${R > 0 ? ry - 26 : ry}M${x - 5} ${R > 0 ? ry - 19 : ry - 7}L${x} ${R > 0 ? ry - 26 : ry}L${x + 5} ${R > 0 ? ry - 19 : ry - 7}"/>` : '') + SK.txt(x + (anc === 'start' ? -30 : 30), ry + 14, lab + ' ' + kN(R), anc, 'k-t');
+      g += reac(x0, s.RA, s.ends === 'c' ? 'wall' : 'left', 'start') + (s.RB !== undefined ? reac(x1, s.RB, 'right', 'end') : '');
       if (pt) g += SK.dimH(x0, X(v.a), by + 110, fmt(v.a, 4) + ' m', undefined, v, 'a');
       g += SK.dimH(x0, x1, by + 140, fmt(v.L, 4) + ' m', undefined, v, 'L');
+      SK.W = BW; const chip = SK.chips(v, [['E', 'E'], ['I', 'I'], ['cdist', 'c']], 12, 244, BW - 24); g += chip.s;
       const step = 8, pts = f => s.xs.filter((_, i) => i % step === 0).map((x, j) => [x, f(x, j * step)]);
       const shear = []; for (let i = 0; i <= 240; i++) { const x = v.L * i / 240; shear.push([x, s.V(x) / 1000]); if (pt && x < v.a && v.L * (i + 1) / 240 >= v.a) shear.push([v.a, s.V(v.a - 1e-9) / 1000], [v.a, s.V(v.a + 1e-9) / 1000]); }
       const warn = [];
@@ -155,7 +163,7 @@ tool({
       if (s.MB !== undefined) out.push({ l: 'Right fixing moment', v: Math.abs(s.MB), dim: 'moment', unit: 'kN·m' });
       out.push({ h: 'Section used' }, { l: 'Second moment of area', v: I, dim: 'inertia', unit: 'cm⁴' }, { l: 'Section modulus', v: I / cd, dim: 'secmod', unit: 'cm³' }, { l: 'Flexural stiffness EI', v: E * I / 1000, u: 'kN·m²' });
       return {
-        svg: [svgWrap(BW, 246, g, 'Beam with supports, load, reactions and deflected shape', 'grid'),
+        svg: [svgWrap(BW, 246 + chip.h, g, 'Beam with supports, load, reactions and deflected shape', 'grid'), ...(secP ? [sectionSVG(v.sec, secP, secP.round ? [mmf(secP.W), ''] : [mmf(secP.W), mmf(secP.H)], v)] : []),
           plotSVG({ series: [{ pts: [] }, { pts: shear, name: 'Shear force, kN', area: true }], xl: 'Position, m', h: 170 }),
           plotSVG({ series: [{ pts: pts((x, i) => s.m[i] / 1000), name: 'Bending moment, kN·m (sagging positive)', area: true }], xl: 'Position, m', h: 170 }),
           plotSVG({ series: [{ pts: pts((x, i) => s.y[i] * 1000), name: 'Deflection, mm' }], xl: 'Position, m', h: 170 })],
@@ -182,16 +190,17 @@ tool({
       const m = METRIC.find(x => String(x[0]) === v.size), d = m[0], p = m[1], t = threadGeom(d, p), c = BOLT_CLASS[v.cls];
       const Sp = d <= 16 ? c[0] : c[1], Rm = d <= 16 ? c[2] : c[3], Fp = Sp * t.As, Fu = Rm * t.As, F = v.pct / 100 * Fp, K = v.kf === 'c' ? v.K : +v.kf, T = K * d / 1000 * F;
       /* bolt sketch and load gauge */
-      const sc = Math.min(5, 70 / d), dd = d * sc, af = m[4] * sc, x0 = 120, cy = 66;
-      let g = `<path class="k-fill" d="M${x0} ${cy - af / 2}h${0.65 * dd}v${af}h${-0.65 * dd}z"/><rect class="k-fill" x="${x0 + 0.65 * dd}" y="${cy - dd / 2}" width="${3.2 * dd}" height="${dd}"/>`;
-      for (let x = x0 + 1.6 * dd; x < x0 + 3.85 * dd - 2; x += Math.max(3, p * sc)) g += `<path class="k-thin" d="M${r2(x)} ${cy - dd / 2}l${r2(Math.max(1.5, p * sc / 2))} ${dd}"/>`;
-      g += SK.dimV(x0 + 3.85 * dd + 16, cy - dd / 2, cy + dd / 2, 'd ' + d + ' mm') + SK.dimV(x0 - 16, cy - af / 2, cy + af / 2, m[4] + ' mm AF', -1);
-      const gx = 60, gw = 440, gy = 150, X = f => gx + f / Fu * gw;
+      const W = DW(520), sc = Math.min(5, 70 / d, (W - 150) / (3.85 * d)), dd = d * sc, af = m[4] * sc, x0 = Math.max(70, (W - 3.85 * dd) / 2 - 6), cy = 60; SK.W = W;
+      let g = `<path class="k-fill" d="M${r2(x0)} ${r2(cy - af / 2)}h${r2(0.65 * dd)}v${r2(af)}h${r2(-0.65 * dd)}z"/><rect class="k-fill" x="${r2(x0 + 0.65 * dd)}" y="${r2(cy - dd / 2)}" width="${r2(3.2 * dd)}" height="${r2(dd)}"/>`;
+      for (let x = x0 + 1.6 * dd; x < x0 + 3.85 * dd - 2; x += Math.max(3, p * sc)) g += `<path class="k-thin" d="M${r2(x)} ${r2(cy - dd / 2)}l${r2(Math.max(1.5, p * sc / 2))} ${r2(dd)}"/>`;
+      g += SK.dimV(r2(x0 + 3.85 * dd + 16), cy - dd / 2, cy + dd / 2, 'd ' + d + ' mm') + SK.dimV(r2(x0 - 16), cy - af / 2, cy + af / 2, 'AF ' + m[4], -1);
+      const gx = 14, gw = W - 28, gy = 136, X = f => gx + f / Fu * gw;
       g += `<rect class="k-solid" x="${gx}" y="${gy}" width="${gw}" height="14"/><rect class="k-fill2" x="${gx}" y="${gy}" width="${r2(Math.min(F, Fu) / Fu * gw)}" height="14"/>` +
         `<path class="k-dash" d="M${r2(X(Fp))} ${gy - 8}v30"/>` + SK.txt(X(Fp), gy - 12, 'proof ' + fmt(Fp / 1000, 3) + ' kN') + SK.txt(gx + gw, gy + 32, 'tensile ' + fmt(Fu / 1000, 3) + ' kN', 'end') + SK.txt(gx, gy + 32, 'preload ' + fmt(F / 1000, 3) + ' kN', 'start', 'k-t k-v');
+      const chip = SK.chips(v, [['pct', 'preload'], ['K', 'nut factor K']], gx, gy + 42, gw); g += chip.s;
       const warn = v.pct > 100 ? [['bad', 'Preload is above the proof load: the bolt will yield.']] : v.pct > 90 ? [['warn', 'Above 90% of proof load leaves little margin for torque scatter.']] : [];
       return {
-        svg: svgWrap(560, 195, g, 'Bolt outline and preload against proof and tensile load'),
+        svg: svgWrap(W, 178 + chip.h, g, 'Bolt outline and preload against proof and tensile load'),
         out: [{ l: 'Tightening torque', v: T, dim: 'moment', unit: 'N·m', hl: true }, { l: 'Preload', v: F, dim: 'force', unit: 'kN', hl: true }, { l: 'Tensile stress area', v: t.As / 1e6, dim: 'area', unit: 'mm²' },
           { l: 'Proof load', v: Fp, dim: 'force', unit: 'kN' }, { l: 'Minimum tensile load', v: Fu, dim: 'force', unit: 'kN' }, { l: 'Proof stress', v: Sp * 1e6, dim: 'stress', unit: 'MPa' }, { l: 'Stress in bolt at preload', v: F / t.As * 1e6, dim: 'stress', unit: 'MPa' }],
         warn, note: 'T = K · d · F. Torque control scatters preload by roughly ±25% because friction varies, so treat the torque as a starting point and follow the fastener or equipment maker where they give a figure. Stress area As = π/4 · (d − 0.9382 · P)².'
