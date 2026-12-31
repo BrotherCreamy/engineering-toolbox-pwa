@@ -51,7 +51,7 @@ or Preferences inside Datum.
     js/civil.js             civil tools
     js/building.js          carpentry, plumbing and electrical installation
     js/convert.js           unit converter
-    js/reference.js         ISO 286 fits and ISO metric threads
+    js/reference.js         ISO 286 limits and fits
     js/threads.js           ISO metric threads: profile, classes and limits of size (ISO 965-1 tables)
     sw.js                   service worker (generated)
     tools/make-sw.mjs       regenerates sw.js
