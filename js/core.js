@@ -158,7 +158,7 @@ function calcPage(root, t) {
     }
     return `<div class="field" data-k="${i.k}"><label for="${id}" class="lab">${esc(i.label)}</label>${ctl}${i.hint ? `<small>${esc(i.hint)}</small>` : ''}</div>`;
   };
-  root.innerHTML = `<div class="laybar"><span>On a small screen show</span><div class="seg" id="lay"><button type="button" data-lay="d">Drawing first</button><button type="button" data-lay="f">Fields first</button></div></div>
+  root.innerHTML = `<div class="laybar"><div class="seg" id="lay" role="group" aria-label="What to show first on a small screen"><button type="button" data-lay="d">Drawing first</button><button type="button" data-lay="f">Fields first</button></div></div>
   <div class="calc" id="calc">
     <section class="pane inputs"><h2>Inputs <button type="button" class="linkbtn" id="reset">Reset</button></h2><div class="fields">${sp.inputs.map(fieldHTML).join('')}</div></section>
     <div class="rcol"><section class="pane visual" id="vis"><div id="visb"></div><input class="dgin" id="dgin" type="text" autocomplete="off" spellcheck="false" aria-label="Edit value" hidden></section>
@@ -229,12 +229,11 @@ function calcPage(root, t) {
     try { r = sp.compute(v); } catch (e) { r = { out: [], warn: [['bad', 'Could not compute with these inputs: ' + e.message]] }; }
     const svgs = [].concat(r.svg || []);
     vis.hidden = !svgs.length;
-    const live = svgs.some(s => s.includes('data-k=') || s.includes('data-drag=') || s.includes('data-set='));
-    visb.innerHTML = `<div class="vstack">${svgs.join('')}</div>${r.cap ? `<p class="cap">${r.cap}</p>` : ''}${live ? '<p class="cap">Tap a boxed value in the drawing to change it.</p>' : ''}`;
+    visb.innerHTML = `<div class="vstack">${svgs.join('')}</div>${r.cap ? `<p class="cap">${r.cap}</p>` : ''}`;
     placeDg();
     res.innerHTML = `<div class="rlist">${(r.out || []).map(outHTML).join('')}</div>` +
       (r.warn && r.warn.length ? `<div class="msgs">${r.warn.map(w => `<div class="msg ${w[0]}">${w[1]}</div>`).join('')}</div>` : '') +
-      (r.html || '') + (r.note ? `<p class="note">${r.note}</p>` : '');
+      (r.html || '') + (r.note ? `<details class="note"><summary>Notes and assumptions</summary><p>${r.note}</p></details>` : '');
   }
   root.addEventListener('input', e => {
     if (e.target === dg) { if (dgK) { setFromDrawing(dgK, dg.value); if (dgK) dg.classList.toggle('bad', $('#f-' + dgK, root).classList.contains('bad')); } return; }

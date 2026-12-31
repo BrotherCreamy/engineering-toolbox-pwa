@@ -42,7 +42,7 @@ tool({
       const out = [{ l: 'Flow rate', v: Q, dim: 'flow', unit: 'L/s', hl: true }, { l: 'Velocity', v: V, dim: 'vel', unit: 'm/s', hl: true }, { l: 'Froude number', v: Fr }, { l: 'Flow regime', t: `<span class="pill ${regime[0]}">${regime[1]}</span>` },
         { h: 'Section' }, { l: 'Flow area', v: A, dim: 'area', unit: 'm²' }, { l: 'Wetted perimeter', v: P, dim: 'len', unit: 'm' }, { l: 'Hydraulic radius', v: R, dim: 'len', unit: 'm' }, { l: 'Surface width', v: T, dim: 'len', unit: 'm' }];
       if (full !== null) out.push({ h: 'Pipe' }, { l: 'Capacity flowing full', v: full, dim: 'flow', unit: 'L/s' }, { l: 'Share of full capacity', v: Q / full * 100, u: '%' }, { l: 'Depth / diameter', v: y / v.D * 100, u: '%' });
-      return { svg: svgWrap(W, H, g, 'Channel cross-section with water level'), out, warn,
+      return { svg: svgWrap(W, H, g, 'Channel cross-section with water level', 'grid'), out, warn,
         note: 'V = (1/n) · R^(2/3) · S^(1/2), uniform flow in SI units. Roughness values are typical mid-range figures; a circular pipe carries its maximum flow at about 94% depth, slightly more than when full.' };
     }
   }
@@ -77,7 +77,7 @@ tool({
           SK.dimH(x0, x0 + l, y0 + hh + 28, fmt(v.L, 4) + ' m', undefined, v, 'L') + SK.ed(v, 'W', x0 + l + dx / 2 + 16, y0 - dy / 2 + hh + 16, 'start') + SK.dimV(x0 - 18, y0, y0 + hh, fmt(t * 1000, 4) + ' mm', -1, undefined, v, v.shape === 'slab' ? 'T' : 'H');
       }
       return {
-        svg: svgWrap(560, 220, g, 'Concrete element'),
+        svg: svgWrap(560, 220, g, 'Concrete element', 'grid'),
         out: [{ l: 'Volume to order', v: tot, dim: 'vol', unit: 'm³', hl: true }, { l: 'Net volume', v: net, dim: 'vol', unit: 'm³' }, { l: 'Mass', v: tot * v.rho, dim: 'mass', unit: 't' }, { l: 'Premix bags', v: Math.ceil(tot / v.bag - 1e-9), hl: true }],
         note: 'Ready-mix is usually ordered in 0.2 m³ steps. For a slab on ground, uneven subgrade can add more than the allowance, so check the average depth.'
       };

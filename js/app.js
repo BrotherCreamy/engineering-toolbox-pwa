@@ -39,7 +39,7 @@ const PLANNED = {
 const plannedCount = Object.values(PLANNED).reduce((n, c) => n + Object.values(c).reduce((m, a) => m + a.length, 0), 0);
 
 const STAR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2l2.4 5 5.4.7-4 3.8 1 5.4L10 14.5 5.2 17.1l1-5.4-4-3.8 5.4-.7z" stroke-linejoin="round"/></svg>';
-const BACK = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const BACK = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const main = $('#main'), side = $('#side'), q = $('#q'), hits = $('#hits');
 let cleanup = null, editFavs = false, hitIdx = 0, hitList = [], swState = 'none', installEvt = null, curTool = null, curFav = null, favForm = null, booting = true, barTimer = 0;
 const hostTheme = document.documentElement.getAttribute('data-theme');
@@ -105,7 +105,7 @@ function paintFavBar() {
     const dirty = af.state != null && JSON.stringify(store.get(stateKey(t.id), null)) !== JSON.stringify(af.state);
     h = `<span class="favname">${STAR}<b>${esc(af.name)}</b></span>` + (dirty ? '<span class="pill warn">Values changed</span><button type="button" class="btn pri" id="fav-update">Update saved values</button>' : '<span class="pill good">Saved values loaded</span>') +
       '<button type="button" class="btn" id="fav-rename">Rename</button><button type="button" class="btn" id="fav-new">Save as new</button><button type="button" class="btn" id="fav-remove">Remove</button>';
-  } else h = `<button type="button" class="btn" id="fav-new">${STAR} Save as favourite</button><span class="note">Keeps the values in the fields under a name you choose.</span>`;
+  } else h = `<button type="button" class="btn" id="fav-new">${STAR} Save as favourite</button>`;
   if (others.length && !favForm) h += `<span class="favothers">${af ? 'Also saved' : 'Saved'}: ${others.map(f => `<a class="chip" href="#f-${f.k}">${esc(f.name)}</a>`).join('')}</span>`;
   bar.innerHTML = h;
   if (favForm) { const i = $('#fav-name'); i.focus(); i.select(); }

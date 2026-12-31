@@ -158,7 +158,7 @@ tool({
       if (!nm.length || badRow) { if (!nm.length) vis.hidden = true; res.innerHTML = `<div class="msg bad">${!nm.length ? 'Add at least one part.' : badRow.name + ' needs a valid value' + (badRow.type === 'R' ? ' above zero' : '') + ' and two different nodes.'}</div>`; return; }
       const s = kirchhoffSolve(nm);
       if (s.error) { vis.hidden = true; res.innerHTML = `<div class="msg bad">${s.error}</div>`; return; }
-      vis.hidden = false; $('#k-visb', root).innerHTML = draw(s, nm) + '<p class="cap">Tap a boxed value to change it. The figure beside each part name is its current; directions are in the table.</p>'; ked.place();
+      vis.hidden = false; $('#k-visb', root).innerHTML = draw(s, nm) + '<p class="cap">The figure beside each part name is its current.</p>'; ked.place();
       const sg = x => (x < 0 ? '− ' : '+ ') + eng(Math.abs(x), 'A');
       const kcl = s.un.map(nd => {
         const terms = s.br.filter(b => b.r.a === nd || b.r.b === nd).map(b => `${sg(b.r.a === nd ? b.i : -b.i)} (${b.r.name})`);

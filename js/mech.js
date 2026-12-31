@@ -52,12 +52,12 @@ const SEC_INPUTS = (pre, showIf = () => true) => [
 function sectionSVG(shape, p, lab, v) {
   const W = 300, H = 250, s = Math.min(170 / p.W, 170 / p.H), ox = (W - p.W * s) / 2 + 10, oy = (H + p.H * s) / 2 - 8;
   const X = x => r2(ox + x * s), Y = y => r2(oy - y * s); let g = '';
-  if (p.round) g = `<circle class="k-fill" cx="${X(p.cx)}" cy="${Y(p.cy)}" r="${r2(p.W * s / 2)}"/>` + (p.di > 0 ? `<circle cx="${X(p.cx)}" cy="${Y(p.cy)}" r="${r2(p.di * s / 2)}" style="fill:var(--surface);stroke:var(--draw);stroke-width:1.4"/>` : '');
-  else for (const [x, y, w, hh, sg] of p.R) g += `<rect ${sg > 0 ? 'class="k-fill"' : 'style="fill:var(--surface);stroke:var(--draw);stroke-width:1.4"'} x="${X(x)}" y="${Y(y + hh)}" width="${r2(w * s)}" height="${r2(hh * s)}"/>`;
+  if (p.round) g = `<circle class="k-fill" cx="${X(p.cx)}" cy="${Y(p.cy)}" r="${r2(p.W * s / 2)}"/>` + (p.di > 0 ? `<circle cx="${X(p.cx)}" cy="${Y(p.cy)}" r="${r2(p.di * s / 2)}" style="fill:var(--surface);stroke:var(--draw);stroke-width:1"/>` : '');
+  else for (const [x, y, w, hh, sg] of p.R) g += `<rect ${sg > 0 ? 'class="k-fill"' : 'style="fill:var(--surface);stroke:var(--draw);stroke-width:1"'} x="${X(x)}" y="${Y(y + hh)}" width="${r2(w * s)}" height="${r2(hh * s)}"/>`;
   g += `<path class="k-dash" d="M${X(-0.12 * p.W)} ${Y(p.cy)}H${X(1.12 * p.W)}M${X(p.cx)} ${Y(-0.1 * p.H)}V${Y(1.1 * p.H)}"/><circle class="k-accf" cx="${X(p.cx)}" cy="${Y(p.cy)}" r="3.5"/>` +
     SK.txt(ox + p.W * s * 1.12 + 5, oy - p.cy * s + 4, 'x', 'start') + SK.txt(X(p.cx), Y(1.1 * p.H) - 4, 'y') +
     SK.dimH(X(0), X(p.W), oy + 26, lab[0], undefined, v, p.round ? 'd' : 'b') + (p.round ? '' : SK.dimV(ox - 22, Y(p.H), Y(0), lab[1], -1, undefined, v, 'h'));
-  return svgWrap(W, H, g, 'Cross-section with centroid and axes');
+  return svgWrap(W, H, g, 'Cross-section with centroid and axes', 'grid');
 }
 const SHAPES = [['rect', 'Rectangle'], ['rhs', 'Rectangular hollow section'], ['round', 'Round bar'], ['tube', 'Round tube'], ['ibeam', 'I-beam'], ['channel', 'Channel'], ['tee', 'Tee'], ['angle', 'Angle']];
 const mmf = x => fmt(x * 1000, 4) + ' mm';
@@ -155,11 +155,11 @@ tool({
       if (s.MB !== undefined) out.push({ l: 'Right fixing moment', v: Math.abs(s.MB), dim: 'moment', unit: 'kN·m' });
       out.push({ h: 'Section used' }, { l: 'Second moment of area', v: I, dim: 'inertia', unit: 'cm⁴' }, { l: 'Section modulus', v: I / cd, dim: 'secmod', unit: 'cm³' }, { l: 'Flexural stiffness EI', v: E * I / 1000, u: 'kN·m²' });
       return {
-        svg: [svgWrap(BW, 246, g, 'Beam with supports, load, reactions and deflected shape'),
+        svg: [svgWrap(BW, 246, g, 'Beam with supports, load, reactions and deflected shape', 'grid'),
           plotSVG({ series: [{ pts: [] }, { pts: shear, name: 'Shear force, kN', area: true }], xl: 'Position, m', h: 170 }),
           plotSVG({ series: [{ pts: pts((x, i) => s.m[i] / 1000), name: 'Bending moment, kN·m (sagging positive)', area: true }], xl: 'Position, m', h: 170 }),
           plotSVG({ series: [{ pts: pts((x, i) => s.y[i] * 1000), name: 'Deflection, mm' }], xl: 'Position, m', h: 170 })],
-        cap: pt ? 'Drag the load along the beam. The orange curve is the deflected shape, exaggerated.' : 'The orange curve is the deflected shape, exaggerated.', out, warn, note: 'Euler-Bernoulli bending, small deflections, self-weight not included (add it as a uniform load). Stress is the elastic bending stress at the extreme fibre.'
+        cap: pt ? 'Drag the load along the beam. Deflected shape is exaggerated.' : 'Deflected shape is exaggerated.', out, warn, note: 'Euler-Bernoulli bending, small deflections, self-weight not included (add it as a uniform load). Stress is the elastic bending stress at the extreme fibre.'
       };
     }
   }

@@ -79,7 +79,7 @@ tool({
       }
       T.mem.forEach((m, i) => {
         const a = T.nodes[m[0]], b = T.nodes[m[1]], N = s.ok ? s.N[i] : 0, zero = Math.abs(N) < nmax * 1e-6, cls = !s.ok || zero ? 'tr-0' : N > 0 ? 'tr-t' : 'tr-c';
-        g += `<line class="${cls}${sel && sel.t === 'm' && sel.i === i ? ' tr-sel' : ''}" x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(b.x)}" y2="${Y(b.y)}" stroke-width="${s.ok ? r2(2 + 4 * Math.abs(N) / nmax) : 2.5}" stroke-linecap="round"/>`;
+        g += `<line class="${cls}${sel && sel.t === 'm' && sel.i === i ? ' tr-sel' : ''}" x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(b.x)}" y2="${Y(b.y)}" stroke-linecap="round"/>`;
         if (s.ok) { const dx = b.x - a.x, dy = -(b.y - a.y), L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, sg = ny > 0 || (ny === 0 && nx > 0) ? -1 : 1; g += `<text class="tr-lab ${cls}" x="${r2((a.x + b.x) / 2 * c + nx * sg * 11)}" y="${r2((TRUSS_ROWS - (a.y + b.y) / 2) * c + ny * sg * 11 + 4)}" text-anchor="middle">${zero ? '0' : kN(N) + (N > 0 ? ' T' : ' C')}</text>`; }
       });
       if (down && mode === 'draw' && (down.cur[0] !== down.s[0] || down.cur[1] !== down.s[1])) g += `<line class="tr-def" x1="${X(down.s[0])}" y1="${Y(down.s[1])}" x2="${X(down.cur[0])}" y2="${Y(down.cur[1])}"/>`;

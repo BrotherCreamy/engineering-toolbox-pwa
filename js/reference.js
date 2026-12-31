@@ -86,7 +86,7 @@ tool({
       const asm = (cx, hd, sd, t1, t2, c) => {
         const cy = 126, rh = R + hd * ex, rs = R + sd * ex;
         return `<path class="k-solid" fill-rule="evenodd" d="M${cx - B} ${cy - B}h${2 * B}v${2 * B}h${-2 * B}zM${r2(cx + rh)} ${cy}a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(-2 * rh)} 0a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(2 * rh)} 0"/>` +
-          `<circle class="k-fill2" cx="${cx}" cy="${cy}" r="${r2(rs)}"/>` + (rs > rh ? `<circle class="k-bad" cx="${cx}" cy="${cy}" r="${r2((rs + rh) / 2)}" stroke-width="${r2(Math.max(1.5, rs - rh))}" opacity="0.6"/>` : '') +
+          `<circle class="k-fill2" cx="${cx}" cy="${cy}" r="${r2(rs)}"/>` + (rs > rh ? `<path class="k-badf" fill-rule="evenodd" d="M${r2(cx + rs)} ${cy}a${r2(rs)} ${r2(rs)} 0 1 0 ${r2(-2 * rs)} 0a${r2(rs)} ${r2(rs)} 0 1 0 ${r2(2 * rs)} 0M${r2(cx + rh)} ${cy}a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(-2 * rh)} 0a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(2 * rh)} 0"/>` : '') +
           `<path class="k-dash" d="M${cx - 12} ${cy}h24M${cx} ${cy - 12}v24"/>` + SK.txt(cx, 14, t1, 'middle', '') + SK.txt(cx, 30, t2, 'middle') + SK.txt(cx, cy + B + 18, cl(c), 'middle', 'k-t k-v');
       };
       const g2 = asm(150, H[0], S[1], 'Loosest', 'largest hole, smallest shaft', cmax) + asm(410, H[1], S[0], 'Tightest', 'smallest hole, largest shaft', cmin);
@@ -107,7 +107,7 @@ tool({
       const exag = ex / (R / (v.size * 500));
       return {
         svg: [svgWrap(W, 252, g1, 'Tolerance zones of hole and shaft about the zero line'), svgWrap(W, 240, g2, 'Loosest and tightest assemblies'), svgWrap(W, 282, g3, 'Position of each deviation letter, tap to choose')],
-        cap: `Assemblies show the gap or overlap about ${fmt(exag, 2)} times larger than life. The letter chart uses a compressed scale so small and large deviations both show; tap a bar to pick that letter.`,
+        cap: `Gap or overlap drawn about ${fmt(exag, 2)} times larger than life. Tap a bar in the letter chart to pick that letter.`,
         out: [{ l: 'Fit', t: `<b>${fmt(v.size, 6)} ${name}</b> <span class="pill ${kind[0]}">${kind[1]}</span>` },
           { l: cmax >= 0 ? 'Maximum clearance' : 'Minimum interference', v: Math.abs(cmax), u: 'µm', hl: true }, { l: cmin >= 0 ? 'Minimum clearance' : 'Maximum interference', v: Math.abs(cmin), u: 'µm', hl: true },
           { h: `Hole ${v.hl}${v.hg}` }, { l: 'Deviations', t: `${sg(H[0])} / ${sg(H[1])} µm` }, { l: 'Maximum size', t: lim(H[0]) + ' mm' }, { l: 'Minimum size', t: lim(H[1]) + ' mm' }, { l: 'Tolerance', v: H[0] - H[1], u: 'µm' },

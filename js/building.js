@@ -29,7 +29,7 @@ tool({
       const gph = `<path class="k-fill" d="${d}V${y0}Z"/><path class="k-thin" d="M30 ${y0}H${W - 20}"/>` + SK.dimV(Math.min(W - 90, xe + 26), ye, y0, fmt(mm(v.rise), 5) + ' mm', 1, undefined, v, 'rise') + SK.dimH(x0, x0 + run * s, y0 + 22, 'run ' + fmt(mm(run), 5) + ' mm') +
         SK.txt(x0, 20, 'riser ' + fmt(mm(R), 4) + ' mm', 'start', 'k-t k-v') + SK.ed(v, 'G', x0, 50, 'start', 'going ');
       return {
-        svg: svgWrap(W, H, gph, 'Stair flight in side view'),
+        svg: svgWrap(W, H, gph, 'Stair flight in side view', 'grid'),
         out: [{ l: 'Risers', v: n, hl: true }, { l: 'Riser height', v: R, dim: 'len', unit: 'mm', hl: true }, { l: 'Treads (goings)', v: n - 1 }, { l: 'Total run', v: run, dim: 'len', unit: 'mm' },
           { l: 'Slope relationship 2R + G', v: slope, dim: 'len', unit: 'mm' }, { l: 'Pitch', v: ang, u: '°' }, { l: 'Pitch line, first to last nosing', v: (n - 1) * Math.hypot(R, g), dim: 'len', unit: 'mm' },
           { h: 'Check against NCC limits for stairs other than spiral' }, { l: 'Riser', t: pill(okR, STAIR_LIM.R, ' mm') }, { l: 'Going', t: pill(okG, STAIR_LIM.G, ' mm') }, { l: '2R + G', t: pill(okS, STAIR_LIM.S, ' mm') }, { l: 'Risers in the flight', t: pill(okN, STAIR_LIM.flight, '') }],
@@ -60,7 +60,7 @@ tool({
         SK.dimH(cx - hx, cx + hx, yp + 66, 'span ' + fmt(v.span, 4) + ' m', undefined, v, 'span') + SK.txt(cx + 6, (top + yp) / 2 + 4, 'rise ' + fmt(rise * 1000, 4) + ' mm', 'start') +
         SK.txt(cx - hx / 2 - 8, (top + yp) / 2 - 8, 'rafter ' + fmt(raf * 1000, 5) + ' mm', 'end', 'k-t k-v') + SK.ed(v, 'pitch', cx - hx + 40, yp - 8, 'start');
       return {
-        svg: svgWrap(W, H, g, 'Gable roof cross-section'),
+        svg: svgWrap(W, H, g, 'Gable roof cross-section', 'grid'),
         out: [{ l: 'Rafter length, ridge to wall plate', v: raf, dim: 'len', unit: 'mm', hl: true }, { l: 'Eave tail length', v: tail, dim: 'len', unit: 'mm' }, { l: 'Total rafter length', v: tot, dim: 'len', unit: 'mm', hl: true },
           { l: 'Rise', v: rise, dim: 'len', unit: 'mm' }, { l: 'Run', v: run, dim: 'len', unit: 'mm' }, { h: 'Cuts and slope' }, { l: 'Plumb cut', v: v.pitch, u: '° off square' }, { l: 'Seat cut', v: 90 - v.pitch, u: '° off square' },
           { l: 'Slope', v: Math.tan(p) * 100, u: '%' }, { l: 'Slope, 1 in', v: 1 / Math.tan(p) }, { h: 'Covering' }, { l: 'Roof area, both sides', v: 2 * tot * v.len, dim: 'area', unit: 'm²' }],
@@ -94,7 +94,7 @@ tool({
       for (let k = 1; k <= nog; k++) g += `<path class="k-w" d="M${X(0)} ${Y(v.H * k / (nog + 1))}H${X(v.L)}"/>`;
       g += SK.dimH(x0, x0 + v.L * s, y0 + 26, fmt(v.L, 4) + ' m', undefined, v, 'L') + SK.dimV(x0 - 18, Y(v.H), y0, fmt(v.H * 1000, 4) + ' mm', -1, undefined, v, 'H');
       return {
-        svg: svgWrap(W, H, g, 'Stud wall elevation'),
+        svg: svgWrap(W, H, g, 'Stud wall elevation', 'grid'),
         out: [{ l: 'Studs', v: n, hl: true }, { l: 'Stud length', v: studLen, dim: 'len', unit: 'mm', hl: true }, { l: 'Plates', v: plates, dim: 'len', unit: 'm' }, { l: 'Noggings', v: nogs, dim: 'len', unit: 'm' },
           { l: 'Studs, total length', v: studs, dim: 'len', unit: 'm' }, { l: 'Timber to order, with waste', v: tot, dim: 'len', unit: 'm', hl: true }],
         note: 'Straight wall with a stud at each end and no openings. Add trimmers, lintels, jack studs and corner or junction studs for doors, windows and intersecting walls. Stud size and spacing for load-bearing walls come from the framing code or an engineer.'
@@ -119,7 +119,7 @@ tool({
       const g = `<path class="k-fill" d="M${xa} ${ya - 9}L${xb} ${yb - 9}v18L${xa} ${ya + 9}Z"/><path class="k-dash" d="M${xa} ${ya + 9}H${xb}"/>` + SK.dimV(xb + 22, ya + 9, yb + 9, 'fall ' + fmt(fall * 1000, 4) + ' mm') +
         SK.dimH(xa, xb, 166, fmt(v.run, 4) + ' m', undefined, v, 'run') + SK.ed(v, 'il', xa, ya - 18, 'middle', 'IL ') + SK.txt(xb, yb - 18, 'IL ' + fmt(v.il - fall, 6), 'middle', 'k-t k-v') + SK.arrow(230, 78, 300, 86, 'k-w');
       return {
-        svg: svgWrap(W, H, g, 'Pipe laid to grade, fall exaggerated'), cap: 'Fall is exaggerated in the sketch.',
+        svg: svgWrap(W, H, g, 'Pipe laid to grade, fall exaggerated', 'grid'), cap: 'Fall is exaggerated in the sketch.',
         out: [{ l: 'Total fall', v: fall, dim: 'len', unit: 'mm', hl: true }, { l: 'Invert level at the low end', v: v.il - fall, dim: 'len', unit: 'm', hl: true }, { l: 'Grade', v: 100 / N, u: '%' }, { l: 'Fall per metre', v: 1000 / N, u: 'mm/m' }, { l: 'Angle', v: Math.atan(1 / N) * 180 / Math.PI, u: '°' }],
         note: 'The minimum grade depends on pipe size and what it carries, and is set by the plumbing code for your area (AS/NZS 3500 in Australia and New Zealand). Use the Manning tool to check what a pipe carries at this grade.'
       };

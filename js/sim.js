@@ -261,14 +261,14 @@ tool({
       for (const e of all) {
         const ax = e.a[0] * g, ay = e.a[1] * g;
         if (e.t === 'g') {
-          ctx.strokeStyle = e === sel ? mix(col.acc, col.acc, 0) : mix(col.ink2, col.ink2, 0); ctx.lineWidth = e === sel ? 3 : 2; ctx.beginPath();
+          ctx.strokeStyle = e === sel ? mix(col.acc, col.acc, 0) : mix(col.ink2, col.ink2, 0); ctx.lineWidth = 1; ctx.beginPath();
           ctx.moveTo(ax, ay); ctx.lineTo(ax, ay + g * 0.4); for (let k = 0; k < 3; k++) { const w = g * (0.42 - k * 0.14); ctx.moveTo(ax - w, ay + g * (0.4 + k * 0.16)); ctx.lineTo(ax + w, ay + g * (0.4 + k * 0.16)); }
           ctx.stroke(); continue;
         }
         const bx = e.b[0] * g, by = e.b[1] * g, len = Math.hypot(bx - ax, by - ay), ang = Math.atan2(by - ay, bx - ax), h = (half[e.t] || 0) * g, c = len / 2;
         ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang); ctx.globalAlpha = e.ghost ? 0.5 : 1;
-        if (e === sel) { ctx.strokeStyle = mix(col.acc, col.surf, 0.6); ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke(); }
-        ctx.lineWidth = 2;
+        if (e === sel) { ctx.strokeStyle = mix(col.acc, col.surf, 0.6); ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke(); }
+        ctx.lineWidth = 1;
         if (e.t === 'w') { ctx.strokeStyle = vc(e.na); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke(); }
         else {
           ctx.strokeStyle = vc(e.na); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(c - h, 0); ctx.stroke();
@@ -305,7 +305,7 @@ tool({
       const mid = 36 + (H - 42) / 2, amp = (H - 42) / 2;          /* traces sit below the two label lines */
       const tr = (idx, c, label, unit, y0) => {
         let m = 1e-12; for (const h of hist) m = Math.max(m, Math.abs(h[idx]));
-        sx.strokeStyle = c; sx.lineWidth = 1.6; sx.beginPath();
+        sx.strokeStyle = c; sx.lineWidth = 1; sx.beginPath();
         hist.forEach((h, k) => { const x = k / 399 * (W - 8) + 4, y = mid - h[idx] / m * amp; k ? sx.lineTo(x, y) : sx.moveTo(x, y); }); sx.stroke();
         sx.fillStyle = c; sx.fillText(`${label} ±${eng(m, unit, 3)} full scale, now ${eng(hist[hist.length - 1][idx], unit, 3)}`, 10, y0);
       };
