@@ -52,6 +52,7 @@ or Preferences inside Datum.
     js/building.js          carpentry, plumbing and electrical installation
     js/convert.js           unit converter
     js/reference.js         ISO 286 fits and ISO metric threads
+    js/threads.js           ISO metric threads: profile, classes and limits of size (ISO 965-1 tables)
     sw.js                   service worker (generated)
     tools/make-sw.mjs       regenerates sw.js
 
@@ -72,6 +73,10 @@ connection the app always loads the newest files, so a release shows on the
 next load; without one it uses its saved copy:
 
     node tools/make-sw.mjs .
+
+Undo and redo work on every tool: Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, or the
+two buttons in the page header. Anything a tool saves under its `in.<id>`
+key is tracked automatically (`HIST` in `js/core.js`).
 
 ## Planned
 
