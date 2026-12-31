@@ -266,19 +266,12 @@ document.addEventListener('input', e => {       /* renaming on the home page whi
 window.addEventListener('hashchange', route);
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
 
-/* ---------- offline: service worker where the host allows one ---------- */
+/* ---------- offline: service worker where the host allows one ----------
+   The worker fetches fresh files whenever there is a connection and falls back to its saved copy without one,
+   so there is no "new version" prompt to manage here. */
 function offline() {
   if (!('serviceWorker' in navigator) || !/^https:|^http:\/\/(localhost|127\.)/.test(location.href)) return;
-  navigator.serviceWorker.register('sw.js').then(reg => {
-    swState = 'ready';
-    reg.addEventListener('updatefound', () => {
-      const nw = reg.installing; if (!nw) return;
-      nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) toast('A new version of Datum is ready', 'Reload', () => { nw.postMessage('skip'); }); });
-    });
-    let reloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloading && reg.active && swState === 'ready' && navigator.serviceWorker.controller && window.__hadController) { reloading = true; location.reload(); } });
-    window.__hadController = !!navigator.serviceWorker.controller;
-  }).catch(() => { swState = 'blocked'; });
+  navigator.serviceWorker.register('sw.js').then(() => { swState = 'ready'; }).catch(() => { swState = 'blocked'; });
 }
 
 /* ---------- boot ---------- */

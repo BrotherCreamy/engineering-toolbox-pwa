@@ -61,8 +61,9 @@ Most tools are a call to `tool({...})` with a list of inputs and a `compute`
 function that returns results and an SVG drawing. Copy a small one, such as
 the pipe fall tool in `js/building.js`, as a starting point.
 
-After changing any app file, regenerate the service worker so installed
-copies update:
+After changing any app file, regenerate the service worker. With a
+connection the app always loads the newest files, so a release shows on the
+next load; without one it uses its saved copy:
 
     node tools/make-sw.mjs .
 
