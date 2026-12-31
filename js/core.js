@@ -82,12 +82,12 @@ const cx = {
 };
 
 /* ---------- linear solve (Gaussian elimination, partial pivoting). Mutates A and b. ---------- */
-function solveLin(A, b) {
+function solveLin(A, b, tol = 1e-18) {
   const n = b.length;
   for (let i = 0; i < n; i++) {
     let p = i, mx = Math.abs(A[i][i]);
     for (let r = i + 1; r < n; r++) { const v = Math.abs(A[r][i]); if (v > mx) { mx = v; p = r; } }
-    if (mx < 1e-18) return null;
+    if (mx < tol) return null;
     if (p !== i) { [A[i], A[p]] = [A[p], A[i]]; [b[i], b[p]] = [b[p], b[i]]; }
     const Ai = A[i], d = Ai[i];
     for (let r = i + 1; r < n; r++) {
@@ -132,6 +132,10 @@ const toolById = id => TOOLS.find(t => t.id === id);
 /* ---------- calculator page builder ----------
    spec.inputs: [{k,label,type:'num'|'eng'|'select'|'seg'|'check',dim,unit,val,opts,hint,pos,nn,show}]
    spec.compute(v) -> {out:[...], svg, cap, warn:[[cls,text]], note}
+   Drawings can carry live controls, handled here for every tool:
+     SK.ed(v, k, ...)            a boxed value bound to input k; tapping it opens an editor on the drawing
+     data-drag="k" data-map="x0 x1 v0 v1"   drag along x to set input k (v0, v1 in SI units)
+     data-set="k:value"          tap to set a select or segmented input
    out items: {h} | {l,v,dim,unit,hl} | {l,v,eng,hl} | {l,v,u,hl} | {l,t}                                 */
 function calcPage(root, t) {
   const sp = t.spec, key = 'in.' + t.id, saved = store.get(key, {});
@@ -154,9 +158,10 @@ function calcPage(root, t) {
     }
     return `<div class="field" data-k="${i.k}"><label for="${id}" class="lab">${esc(i.label)}</label>${ctl}${i.hint ? `<small>${esc(i.hint)}</small>` : ''}</div>`;
   };
-  root.innerHTML = `<div class="calc">
+  root.innerHTML = `<div class="laybar"><span>On a small screen show</span><div class="seg" id="lay"><button type="button" data-lay="d">Drawing first</button><button type="button" data-lay="f">Fields first</button></div></div>
+  <div class="calc" id="calc">
     <section class="pane inputs"><h2>Inputs <button type="button" class="linkbtn" id="reset">Reset</button></h2><div class="fields">${sp.inputs.map(fieldHTML).join('')}</div></section>
-    <div class="rcol"><section class="pane visual" id="vis"></section>
+    <div class="rcol"><section class="pane visual" id="vis"><div id="visb"></div><input class="dgin" id="dgin" type="text" autocomplete="off" spellcheck="false" aria-label="Edit value" hidden></section>
     <section class="pane results"><h2>Results</h2><div id="res"></div></section></div></div>`;
   const fel = {};
   for (const i of sp.inputs) fel[i.k] = $(`.field[data-k="${i.k}"]`, root);
@@ -190,30 +195,49 @@ function calcPage(root, t) {
     else val = `<span>${fmt(o.v)}</span>${o.u ? `<em>${esc(o.u)}</em>` : ''}`;
     return `<div class="${cls}"><div class="l">${esc(o.l)}</div><div class="v">${val}</div></div>`;
   }
+  const visEl = $('#vis', root), visb = $('#visb', root), dg = $('#dgin', root), calcEl = $('#calc', root);
+  let dgK = null, drag = null;
+  const paintLay = () => { const l = store.get('lay', 'd'); calcEl.classList.toggle('lay-d', l === 'd'); calcEl.classList.toggle('lay-f', l === 'f'); $$('#lay button', root).forEach(b => b.classList.toggle('on', b.dataset.lay === l)); };
+  /* the editor that floats over a boxed value in the drawing */
+  function placeDg() {
+    if (!dgK) return;
+    const el = $(`[data-k="${dgK}"]`, visb); if (!el) { closeDg(); return; }
+    const r = el.getBoundingClientRect(), p = visEl.getBoundingClientRect();
+    dg.style.left = Math.max(2, Math.min(visEl.scrollWidth - 116, r.left - p.left + visEl.scrollLeft + r.width / 2 - 57)) + 'px';
+    dg.style.top = (r.top - p.top + visEl.scrollTop + r.height / 2 - 19) + 'px';
+  }
+  function openDg(k) { dgK = k; dg.value = st[k]; dg.hidden = false; dg.classList.remove('bad'); placeDg(); dg.focus(); dg.select(); }
+  function closeDg() { dgK = null; dg.hidden = true; }
+  const setFromDrawing = (k, val) => { st[k] = val; const f = $('#f-' + k, root); if (f) f.value = val; update(); };
   function update() {
-    const v = vals();
+    const v = vals(), lab = {};
+    Object.defineProperty(v, '_lab', { value: lab });
     let bad = false;
     for (const i of sp.inputs) {
       const vis = !i.show || i.show(v);
       fel[i.k].hidden = !vis;
       if (!isNum(i)) continue;
+      if (vis) lab[i.k] = String(st[i.k]) + (i.dim ? ' ' + un[i.k] : i.unit ? ' ' + i.unit : '');
       const x = v[i.k], ok = !vis || (isFinite(x) && (!i.pos || x > 0) && (!i.nn || x >= 0));
       $('#f-' + i.k, root).classList.toggle('bad', !ok);
       if (!ok) bad = true;
     }
     store.set(key, Object.assign({}, st, { _u: un, _r: ru }));
-    const res = $('#res', root), vis = $('#vis', root);
+    const res = $('#res', root), vis = visEl;
     if (bad) { res.innerHTML = '<div class="msg bad">Check the highlighted input. Values accept SI suffixes such as 4.7k, 100n or 2u2.</div>'; return; }
     let r;
     try { r = sp.compute(v); } catch (e) { r = { out: [], warn: [['bad', 'Could not compute with these inputs: ' + e.message]] }; }
     const svgs = [].concat(r.svg || []);
     vis.hidden = !svgs.length;
-    vis.innerHTML = `<div class="vstack">${svgs.join('')}</div>${r.cap ? `<p class="cap">${r.cap}</p>` : ''}`;
+    const live = svgs.some(s => s.includes('data-k=') || s.includes('data-drag=') || s.includes('data-set='));
+    visb.innerHTML = `<div class="vstack">${svgs.join('')}</div>${r.cap ? `<p class="cap">${r.cap}</p>` : ''}${live ? '<p class="cap">Tap a boxed value in the drawing to change it.</p>' : ''}`;
+    placeDg();
     res.innerHTML = `<div class="rlist">${(r.out || []).map(outHTML).join('')}</div>` +
       (r.warn && r.warn.length ? `<div class="msgs">${r.warn.map(w => `<div class="msg ${w[0]}">${w[1]}</div>`).join('')}</div>` : '') +
       (r.html || '') + (r.note ? `<p class="note">${r.note}</p>` : '');
   }
   root.addEventListener('input', e => {
+    if (e.target === dg) { if (dgK) { setFromDrawing(dgK, dg.value); if (dgK) dg.classList.toggle('bad', $('#f-' + dgK, root).classList.contains('bad')); } return; }
     const f = e.target.closest('.field'); if (!f) return;
     const k = f.dataset.k, i = sp.inputs.find(x => x.k === k);
     if (e.target.classList.contains('u')) un[k] = e.target.value;
@@ -222,14 +246,40 @@ function calcPage(root, t) {
     update();
   });
   root.addEventListener('change', e => { if (e.target.dataset.ru) { ru[e.target.dataset.ru] = e.target.value; update(); } });
+  dg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); closeDg(); } });
+  dg.addEventListener('blur', closeDg);
+  visb.addEventListener('keydown', e => { const ed = e.target.closest('[data-k]'); if (ed && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDg(ed.dataset.k); } });
+  /* drag handles in a drawing */
+  visEl.addEventListener('pointerdown', e => {
+    const h = e.target.closest('[data-drag]'); if (!h) return;
+    drag = { k: h.dataset.drag, m: h.dataset.map.split(' ').map(Number), idx: $$('svg', visb).indexOf(h.ownerSVGElement) };
+    try { visEl.setPointerCapture(e.pointerId); } catch (x) {}
+    e.preventDefault();
+  });
+  visEl.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const svg = $$('svg', visb)[drag.idx]; if (!svg || !svg.getScreenCTM) return;
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse()), m = drag.m, i = sp.inputs.find(x => x.k === drag.k);
+    let val = m[2] + clamp((p.x - m[0]) / (m[1] - m[0]), 0.02, 0.98) * (m[3] - m[2]);
+    if (i.dim) val /= DIM[i.dim][un[i.k]];
+    setFromDrawing(drag.k, String(Number(val.toPrecision(3))));
+  });
+  for (const ev of ['pointerup', 'pointercancel']) visEl.addEventListener(ev, () => { drag = null; });
   root.addEventListener('click', e => {
+    const lb = e.target.closest('[data-lay]');
+    if (lb) { store.set('lay', lb.dataset.lay); paintLay(); return; }
+    const ed = e.target.closest('[data-k]');
+    if (ed && visb.contains(ed)) { openDg(ed.dataset.k); return; }
+    const ds = e.target.closest('[data-set]');
+    if (ds && visb.contains(ds)) { const [k, val] = ds.dataset.set.split(':'), i = sp.inputs.find(x => x.k === k); st[k] = val; if (i && i.apply) i.apply(val, st); paintInputs(); update(); return; }
     const b = e.target.closest('.seg button');
     if (b) { st[b.closest('.field').dataset.k] = b.dataset.v; paintInputs(); update(); return; }
     if (e.target.id === 'reset') { for (const i of sp.inputs) { st[i.k] = i.val; if (i.dim) un[i.k] = i.unit; } paintInputs(); update(); return; }
     const v = e.target.closest('.r .v');
     if (v && !e.target.closest('select') && v.firstElementChild) copyText(v.firstElementChild.textContent);
   });
-  paintInputs(); update();
+  paintLay(); paintInputs(); update();
 }
 
 function copyText(s) {

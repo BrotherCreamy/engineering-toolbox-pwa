@@ -79,7 +79,7 @@ tool({
       const fs = logspace(fc / 100, fc * 100, 160), h = H(v.f);
       /* series element then shunt element */
       const ser = rc ? (lp ? 'r' : 'c') : (lp ? 'l' : 'r'), sh = rc ? (lp ? 'c' : 'r') : (lp ? 'r' : 'l');
-      const lab = t => t === 'r' ? ['R', eng(R, 'Ω')] : t === 'c' ? ['C', eng(C, 'F')] : ['L', eng(L, 'H')];
+      const lab = t => t === 'r' ? ['R', eng(R, 'Ω'), v, 'R'] : t === 'c' ? ['C', eng(C, 'F'), v, 'C'] : ['L', eng(L, 'H'), v, 'L'];
       const g = SK.term(50, 60, 'Vin') + SK.part(ser, 54, 60, 250, 60, ...lab(ser)) + SK.dot(250, 60) + SK.part(sh, 250, 60, 250, 150, ...lab(sh)) + SK.gnd(250, 150) +
         SK.wire(250, 60, 400, 60) + SK.term(404, 60, 'Vout', 'start');
       return {
@@ -129,7 +129,7 @@ tool({
       };
       const fs = logspace(v.fc / 30, v.fc * 30, 240);
       /* schematic */
-      const pitch = 76, x0 = 96, W = x0 + n * pitch + 110; let g = SK.term(30, 60, 'Vs', 'middle') + SK.part('r', 34, 60, x0, 60, 'Rs', eng(Z0, 'Ω')), x = x0;
+      const pitch = 76, x0 = 96, W = x0 + n * pitch + 110; let g = SK.term(30, 60, 'Vs', 'middle') + SK.part('r', 34, 60, x0, 60, 'Rs', eng(Z0, 'Ω'), v, 'Z0'), x = x0;
       els.forEach(e => {
         const t = e.isC ? 'c' : 'l', val = eng(e.val, e.isC ? 'F' : 'H', 3);
         if (e.shunt) { g += SK.wire(x, 60, x + pitch, 60) + SK.dot(x + pitch / 2, 60) + SK.part(t, x + pitch / 2, 60, x + pitch / 2, 150) + SK.txt(x + pitch / 2, 174, e.name) + SK.txt(x + pitch / 2, 188, val, 'middle', 'k-t k-v'); }

@@ -26,8 +26,8 @@ tool({
       const W = 560, H = 250, s = Math.min(400 / Math.max(run + g, 0.001), 180 / v.rise), x0 = 70, y0 = 220; let d = `M${x0} ${y0}`;
       for (let i = 0; i < n; i++) d += `v${r2(-R * s)}h${r2(g * s)}`;
       const xe = x0 + n * g * s, ye = y0 - v.rise * s;
-      const gph = `<path class="k-fill" d="${d}V${y0}Z"/><path class="k-thin" d="M30 ${y0}H${W - 20}"/>` + SK.dimV(Math.min(W - 60, xe + 26), ye, y0, fmt(mm(v.rise), 5) + ' mm') + SK.dimH(x0, x0 + run * s, y0 + 20, 'run ' + fmt(mm(run), 5) + ' mm') +
-        SK.txt(x0, 26, 'riser ' + fmt(mm(R), 4) + ' mm', 'start', 'k-t k-v') + SK.txt(x0, 42, 'going ' + fmt(mm(g), 4) + ' mm', 'start', 'k-t k-v');
+      const gph = `<path class="k-fill" d="${d}V${y0}Z"/><path class="k-thin" d="M30 ${y0}H${W - 20}"/>` + SK.dimV(Math.min(W - 90, xe + 26), ye, y0, fmt(mm(v.rise), 5) + ' mm', 1, undefined, v, 'rise') + SK.dimH(x0, x0 + run * s, y0 + 22, 'run ' + fmt(mm(run), 5) + ' mm') +
+        SK.txt(x0, 20, 'riser ' + fmt(mm(R), 4) + ' mm', 'start', 'k-t k-v') + SK.ed(v, 'G', x0, 50, 'start', 'going ');
       return {
         svg: svgWrap(W, H, gph, 'Stair flight in side view'),
         out: [{ l: 'Risers', v: n, hl: true }, { l: 'Riser height', v: R, dim: 'len', unit: 'mm', hl: true }, { l: 'Treads (goings)', v: n - 1 }, { l: 'Total run', v: run, dim: 'len', unit: 'mm' },
@@ -57,8 +57,8 @@ tool({
       const W = 560, H = 240, wTot = v.span + 2 * v.eave, hTot = (v.span / 2 + v.eave) * Math.tan(p), s = Math.min(440 / wTot, 120 / Math.max(hTot, 0.01)), cx = W / 2, yp = 170;
       const hx = v.span / 2 * s, ex = hx + v.eave * s, top = yp - v.span / 2 * Math.tan(p) * s, ey = yp + v.eave * Math.tan(p) * s;
       const g = `<path class="k-solid" d="M${r2(cx - hx)} ${yp}v46h8v-46zM${r2(cx + hx - 8)} ${yp}v46h8v-46z"/><path class="k-acc" d="M${r2(cx - ex)} ${r2(ey)}L${cx} ${r2(top)}L${r2(cx + ex)} ${r2(ey)}"/><path class="k-dash" d="M${r2(cx - hx)} ${yp}H${r2(cx + hx)}M${cx} ${r2(top)}V${yp}"/>` +
-        SK.dimH(cx - hx, cx + hx, yp + 62, 'span ' + fmt(v.span, 4) + ' m') + SK.txt(cx + 6, (top + yp) / 2 + 4, 'rise ' + fmt(rise * 1000, 4) + ' mm', 'start') +
-        SK.txt(cx - hx / 2 - 8, (top + yp) / 2 - 8, 'rafter ' + fmt(raf * 1000, 5) + ' mm', 'end', 'k-t k-v') + SK.txt(cx - hx + 34, yp - 5, fmt(v.pitch, 3) + '°', 'start');
+        SK.dimH(cx - hx, cx + hx, yp + 66, 'span ' + fmt(v.span, 4) + ' m', undefined, v, 'span') + SK.txt(cx + 6, (top + yp) / 2 + 4, 'rise ' + fmt(rise * 1000, 4) + ' mm', 'start') +
+        SK.txt(cx - hx / 2 - 8, (top + yp) / 2 - 8, 'rafter ' + fmt(raf * 1000, 5) + ' mm', 'end', 'k-t k-v') + SK.ed(v, 'pitch', cx - hx + 40, yp - 8, 'start');
       return {
         svg: svgWrap(W, H, g, 'Gable roof cross-section'),
         out: [{ l: 'Rafter length, ridge to wall plate', v: raf, dim: 'len', unit: 'mm', hl: true }, { l: 'Eave tail length', v: tail, dim: 'len', unit: 'mm' }, { l: 'Total rafter length', v: tot, dim: 'len', unit: 'mm', hl: true },
@@ -87,12 +87,12 @@ tool({
     compute(v) {
       const sp = +v.sp / 1000, tp = +v.tp, nog = +v.nog, n = Math.ceil(v.L / sp - 1e-9) + 1, studLen = v.H - (1 + tp) * v.th; if (studLen <= 0) throw new Error('plates are thicker than the wall is high');
       const plates = (1 + tp) * v.L, nogs = nog * Math.max(0, v.L - n * v.th), studs = n * studLen, tot = (plates + nogs + studs) * (1 + v.waste / 100);
-      const W = 560, H = 230, s = Math.min(480 / v.L, 170 / v.H), x0 = (W - v.L * s) / 2, y0 = 200, t = Math.max(2, v.th * s), X = x => r2(x0 + x * s), Y = y => r2(y0 - y * s);
+      const W = 560, H = 240, s = Math.min(420 / v.L, 170 / v.H), x0 = (W - v.L * s) / 2 + 20, y0 = 200, t = Math.max(2, v.th * s), X = x => r2(x0 + x * s), Y = y => r2(y0 - y * s);
       let g = `<rect class="k-fill" x="${X(0)}" y="${r2(y0 - t)}" width="${r2(v.L * s)}" height="${r2(t)}"/>`;
       for (let k = 0; k < tp; k++) g += `<rect class="k-fill" x="${X(0)}" y="${r2(Y(v.H) + k * t)}" width="${r2(v.L * s)}" height="${r2(t)}"/>`;
       for (let i = 0; i < n; i++) { const x = Math.min(i * sp, v.L - v.th); g += `<rect class="k-fill" x="${X(x)}" y="${r2(Y(v.H) + tp * t)}" width="${r2(t)}" height="${r2(studLen * s)}"/>`; }
       for (let k = 1; k <= nog; k++) g += `<path class="k-w" d="M${X(0)} ${Y(v.H * k / (nog + 1))}H${X(v.L)}"/>`;
-      g += SK.dimH(x0, x0 + v.L * s, y0 + 20, fmt(v.L, 4) + ' m') + SK.dimV(x0 - 18, Y(v.H), y0, fmt(v.H * 1000, 4) + ' mm', -1);
+      g += SK.dimH(x0, x0 + v.L * s, y0 + 26, fmt(v.L, 4) + ' m', undefined, v, 'L') + SK.dimV(x0 - 18, Y(v.H), y0, fmt(v.H * 1000, 4) + ' mm', -1, undefined, v, 'H');
       return {
         svg: svgWrap(W, H, g, 'Stud wall elevation'),
         out: [{ l: 'Studs', v: n, hl: true }, { l: 'Stud length', v: studLen, dim: 'len', unit: 'mm', hl: true }, { l: 'Plates', v: plates, dim: 'len', unit: 'm' }, { l: 'Noggings', v: nogs, dim: 'len', unit: 'm' },
@@ -115,9 +115,9 @@ tool({
       { k: 'il', label: 'Invert level at the high end', dim: 'len', unit: 'm', val: 10 }
     ],
     compute(v) {
-      const N = v.gk === 'c' ? v.N : +v.gk, fall = v.run / N, W = 560, H = 190, xa = 70, xb = 490, ya = 70, yb = 120;
+      const N = v.gk === 'c' ? v.N : +v.gk, fall = v.run / N, W = 560, H = 196, xa = 70, xb = 470, ya = 70, yb = 120;
       const g = `<path class="k-fill" d="M${xa} ${ya - 9}L${xb} ${yb - 9}v18L${xa} ${ya + 9}Z"/><path class="k-dash" d="M${xa} ${ya + 9}H${xb}"/>` + SK.dimV(xb + 22, ya + 9, yb + 9, 'fall ' + fmt(fall * 1000, 4) + ' mm') +
-        SK.dimH(xa, xb, 162, fmt(v.run, 4) + ' m') + SK.txt(xa, ya - 18, 'IL ' + fmt(v.il, 6), 'middle', 'k-t k-v') + SK.txt(xb, yb - 18, 'IL ' + fmt(v.il - fall, 6), 'middle', 'k-t k-v') + SK.arrow(230, 78, 300, 86, 'k-w');
+        SK.dimH(xa, xb, 166, fmt(v.run, 4) + ' m', undefined, v, 'run') + SK.ed(v, 'il', xa, ya - 18, 'middle', 'IL ') + SK.txt(xb, yb - 18, 'IL ' + fmt(v.il - fall, 6), 'middle', 'k-t k-v') + SK.arrow(230, 78, 300, 86, 'k-w');
       return {
         svg: svgWrap(W, H, g, 'Pipe laid to grade, fall exaggerated'), cap: 'Fall is exaggerated in the sketch.',
         out: [{ l: 'Total fall', v: fall, dim: 'len', unit: 'mm', hl: true }, { l: 'Invert level at the low end', v: v.il - fall, dim: 'len', unit: 'm', hl: true }, { l: 'Grade', v: 100 / N, u: '%' }, { l: 'Fall per metre', v: 1000 / N, u: 'mm/m' }, { l: 'Angle', v: Math.atan(1 / N) * 180 / Math.PI, u: '°' }],
@@ -154,12 +154,12 @@ tool({
       const loss = (v.sys === '3' ? 3 : 2) * v.I * v.I * v.L * tab[v.A] / 1000 * tf, ok = pct <= v.lim, warn = [];
       warn.push(ok ? ['good', `${fmt(pct, 3)}% is inside the ${fmt(v.lim, 3)}% you allowed.`] : ['bad', `${fmt(pct, 3)}% is over the ${fmt(v.lim, 3)}% you allowed. ${best ? 'Go up to ' + best + ' mm² or shorten the run.' : 'No size up to 120 mm² is enough: raise the voltage, split the load or shorten the run.'}`]);
       if (v.A >= 35 && v.sys !== 'dc') warn.push(['warn', 'From about 35 mm² up, cable reactance adds noticeably to the drop on AC. Treat this figure as a low estimate and confirm with the cable tables.']);
-      const g = `<rect class="k-solid" x="30" y="50" width="96" height="70" rx="3"/>` + SK.txt(78, 80, 'Supply', 'middle', '') + SK.txt(78, 100, eng(v.V, 'V', 4), 'middle', 'k-t k-v') +
+      const g = `<rect class="k-solid" x="30" y="50" width="96" height="70" rx="3"/>` + SK.txt(78, 80, 'Supply', 'middle', '') + SK.ed(v, 'V', 78, 102, 'middle') +
         `<rect class="k-solid" x="434" y="50" width="96" height="70" rx="3"/>` + SK.txt(482, 80, 'Load', 'middle', '') + SK.txt(482, 100, eng(v.V - Vd, 'V', 4), 'middle', 'k-t k-v') +
-        SK.wire(126, 68, 434, 68) + SK.wire(126, 102, 434, 102) + (v.sys === '3' ? SK.wire(126, 85, 434, 85) : '') + SK.arrow(240, 56, 310, 56) + SK.txt(275, 46, eng(v.I, 'A', 3), 'middle', 'k-t k-v') +
-        SK.dimH(126, 434, 142, fmt(v.L, 4) + ' m of ' + v.A + ' mm² ' + (v.mat === 'cu' ? 'copper' : 'aluminium'));
+        SK.wire(126, 68, 434, 68) + SK.wire(126, 102, 434, 102) + (v.sys === '3' ? SK.wire(126, 85, 434, 85) : '') + SK.arrow(240, 56, 310, 56) + SK.ed(v, 'I', 275, 44, 'middle') +
+        SK.dimH(126, 434, 148, fmt(v.L, 4) + ' m', undefined, v, 'L') + SK.txt(280, 170, v.A + ' mm² ' + (v.mat === 'cu' ? 'copper' : 'aluminium') + ', one way', 'middle');
       return {
-        svg: svgWrap(560, 170, g, 'Supply, cable run and load'),
+        svg: svgWrap(560, 182, g, 'Supply, cable run and load'),
         out: [{ l: 'Voltage drop', v: Vd, eng: 'V', hl: true }, { l: 'Voltage drop', v: pct, u: '%', hl: true }, { l: 'Voltage at the load', v: v.V - Vd, eng: 'V' }, { l: 'Smallest size inside the limit', t: best ? `<b>${best} mm²</b>` : 'None up to 120 mm²' },
           { l: 'Power lost in the cable', v: loss, eng: 'W' }, { l: 'Conductor resistance at temperature', v: tab[v.A] * tf, u: 'Ω/km' }],
         warn, note: 'Vd = 2 · I · L · R for single-phase and DC, √3 · I · L · R for three-phase, using IEC 60228 maximum conductor resistance corrected to the operating temperature. This checks voltage drop only: the cable must also carry the current for its installation method, and protection and earth fault loop impedance need their own checks. Electrical installation work must be done by a licensed electrician.'

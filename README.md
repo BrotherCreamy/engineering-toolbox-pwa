@@ -9,12 +9,15 @@ CSS and JavaScript: no framework, no build step, no server code.
 - Search across every tool, category browsing and recents
 - Favourites that keep the values in the fields, each with its own name
 - Live diagrams drawn from the inputs, in light and dark themes
+- Values in a diagram are editable in place: tap a boxed value, drag a load,
+  or tap a bar in a chart to choose it
 - Inputs accept SI suffixes such as `4k7`, `100n` and `2u2`
 - Works with no connection once installed
 
 Tools so far cover circuit simulation, Kirchhoff network solving, filter,
 amplifier and DC-DC converter design, power stage losses, solar sizing, beam
-deflection, section properties, bolt torque, ISO 286 fits, ISO metric threads,
+deflection, a 2D truss simulator, section properties, bolt torque, ISO 286
+fits, ISO metric threads,
 open channel flow, concrete volume, stairs, rafters, stud walls, pipe fall,
 cable voltage drop and unit conversion. The home page lists what is planned.
 
@@ -44,6 +47,7 @@ or Preferences inside Datum.
     js/app.js               routing, home page, search, favourites, offline
     js/elec-*.js, sim.js    electrical tools and the circuit simulator
     js/mech.js              mechanical tools and the metric thread table
+    js/truss.js             2D truss simulator
     js/civil.js             civil tools
     js/building.js          carpentry, plumbing and electrical installation
     js/convert.js           unit converter
@@ -61,6 +65,13 @@ After changing any app file, regenerate the service worker so installed
 copies update:
 
     node tools/make-sw.mjs .
+
+## Planned
+
+The home page lists every tool still to come. Two larger pieces are planned
+behind the scenes: a shared circuit simulation framework that the filter,
+amplifier and converter pages will sit on, and a shared 2D structure simulator
+for the beam, truss and frame pages.
 
 ## Notes
 

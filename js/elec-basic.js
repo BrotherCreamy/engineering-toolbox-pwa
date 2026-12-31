@@ -23,8 +23,8 @@ tool({
         case 'PI': V = P / I; R = V / I; break;
         case 'PR': V = Math.sqrt(P * R); I = V / R; break;
       }
-      const g = SK.part('v', 70, 150, 70, 50, 'V', eng(V, 'V')) + SK.wire(70, 50, 300, 50) + SK.part('r', 300, 50, 300, 150, 'R', eng(R, 'Ω')) + SK.wire(300, 150, 70, 150) +
-        SK.arrow(150, 38, 215, 38) + SK.txt(182, 30, 'I = ' + eng(I, 'A'), 'middle', 'k-t k-v') + SK.txt(385, 105, 'P = ' + eng(P, 'W'), 'start', 'k-t k-v');
+      const g = SK.part('v', 70, 150, 70, 50, 'V', eng(V, 'V'), v, 'V') + SK.wire(70, 50, 300, 50) + SK.part('r', 300, 50, 300, 150, 'R', eng(R, 'Ω'), v, 'R') + SK.wire(300, 150, 70, 150) +
+        SK.arrow(150, 38, 215, 38) + SK.ed(v, 'I', 182, 28, 'middle', 'I = ', 'I = ' + eng(I, 'A')) + SK.ed(v, 'P', 385, 105, 'start', 'P = ', 'P = ' + eng(P, 'W'));
       return {
         svg: svgWrap(480, 200, g, 'Source driving a resistor'),
         out: [{ l: 'Voltage', v: V, eng: 'V', hl: !v.pair.includes('V') }, { l: 'Current', v: I, eng: 'A', hl: !v.pair.includes('I') },
@@ -65,9 +65,9 @@ tool({
       out.push({ l: 'Ratio Vout/Vin', v: Vo / Vin }, { l: 'Supply current', v: I, eng: 'A' }, { l: 'Source resistance seen by load', v: Rth, eng: 'Ω' },
         { l: 'Power in R1', v: I * I * R1, eng: 'W' }, { l: 'Power in R2', v: (Vo * Vo) / R2, eng: 'W' });
       if (RL > 0 && RL < 10 * Rth) warn.push(['warn', 'The load is less than 10 times the divider source resistance, so the output moves noticeably with load.']);
-      let g = SK.term(60, 40, 'Vin ' + eng(Vin, 'V'), 'middle') + SK.wire(64, 40, 200, 40) + SK.part('r', 200, 40, 200, 120, 'R1', eng(R1, 'Ω')) + SK.dot(200, 120) +
-        SK.part('r', 200, 120, 200, 200, 'R2', eng(R2, 'Ω')) + SK.gnd(200, 200) + SK.wire(200, 120, 400, 120) + SK.term(404, 120, 'Vout ' + eng(Vo, 'V'), 'start');
-      if (RL > 0) g += SK.dot(320, 120) + SK.part('r', 320, 120, 320, 200, 'RL', eng(RL, 'Ω')) + SK.gnd(320, 200);
+      let g = SK.term(60, 40) + SK.ed(v, 'Vin', 60, 28, 'middle', 'Vin ') + SK.wire(64, 40, 200, 40) + SK.part('r', 200, 40, 200, 120, 'R1', eng(R1, 'Ω'), v, 'R1') + SK.dot(200, 120) +
+        SK.part('r', 200, 120, 200, 200, 'R2', eng(R2, 'Ω'), v, 'R2') + SK.gnd(200, 200) + SK.wire(200, 120, 400, 120) + SK.term(404, 120, 'Vout ' + eng(Vo, 'V'), 'start');
+      if (RL > 0) g += SK.dot(320, 120) + SK.part('r', 320, 120, 320, 200, 'RL', eng(RL, 'Ω'), v, 'RL') + SK.gnd(320, 200);
       return { svg: svgWrap(540, 235, g, 'Voltage divider schematic'), out, warn };
     }
   }

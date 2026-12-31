@@ -70,13 +70,44 @@ tool({
       const H = iso286(v.size, v.hl, +v.hg), S = iso286(v.size, v.sl, +v.sg), cmax = H[0] - S[1], cmin = H[1] - S[0];
       const kind = cmin >= 0 ? ['good', 'Clearance fit'] : cmax <= 0 ? ['bad', 'Interference fit'] : ['warn', 'Transition fit'];
       const name = `${v.hl}${v.hg}/${v.sl}${v.sg}`, pre = FITS.find(f => f[0] === name), sg = x => (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x), 4);
-      const lim = d => (v.size + d / 1000).toFixed(4).replace(/0$/, ''), W = 560, Hh = 270;
-      const hi = Math.max(H[0], S[0], 0), lo = Math.min(H[1], S[1], 0), sc = 170 / ((hi - lo) || 1), Y = d => 40 + (hi - d) * sc;
-      const zone = (x, dv, cls, lab) => `<rect class="${cls}" x="${x}" y="${r2(Y(dv[0]))}" width="110" height="${r2(Math.max(2, (dv[0] - dv[1]) * sc))}"/>` + SK.txt(x + 55, Y(dv[0]) - 6, sg(dv[0]), 'middle', 'k-t k-v') + SK.txt(x + 55, Y(dv[1]) + 15, sg(dv[1]), 'middle', 'k-t k-v') + SK.txt(x + 55, 22, lab, 'middle', '');
-      const g = `<path class="k-thin" d="M40 ${r2(Y(0))}H${W - 20}"/>` + SK.txt(44, Y(0) - 6, '0', 'start') + SK.txt(W - 22, Y(0) - 6, 'zero line = ' + fmt(v.size, 6) + ' mm', 'end') +
-        zone(140, H, 'k-fill', 'Hole ' + v.hl + v.hg) + zone(310, S, 'k-fill2', 'Shaft ' + v.sl + v.sg) + SK.txt(W / 2, Hh - 12, 'deviations in micrometres', 'middle');
+      const lim = d => (v.size + d / 1000).toFixed(4).replace(/0$/, ''), W = 560;
+      const cl = c => (c >= 0 ? fmt(c, 4) + ' µm clearance' : fmt(-c, 4) + ' µm interference');
+      /* 1. tolerance zones to scale, with the loosest and tightest fit dimensioned between them */
+      const hi = Math.max(H[0], S[0], 0), lo = Math.min(H[1], S[1], 0), sc = 150 / ((hi - lo) || 1), Y = d => 52 + (hi - d) * sc;
+      const zone = (x, dv, cls, lab) => `<rect class="${cls}" x="${x}" y="${r2(Y(dv[0]))}" width="96" height="${r2(Math.max(2, (dv[0] - dv[1]) * sc))}"/>` + SK.txt(x + 48, Y(dv[0]) - 6, sg(dv[0]), 'middle', 'k-t k-v') + SK.txt(x + 48, Y(dv[1]) + 15, sg(dv[1]), 'middle', 'k-t k-v') + SK.txt(x + 48, 24, lab, 'middle', '');
+      const lead = d => `<path class="k-dash" d="M96 ${r2(Y(d))}H506"/>`;
+      const g1 = lead(H[0]) + lead(H[1]) + lead(S[0]) + lead(S[1]) + `<path class="k-thin" d="M30 ${r2(Y(0))}H${W - 20}"/>` + SK.txt(34, Y(0) - 6, '0', 'start') + SK.txt(34, Y(0) + 16, 'zero line', 'start') +
+        zone(100, H, 'k-fill', 'Hole ' + v.hl + v.hg) + zone(232, S, 'k-fill2', 'Shaft ' + v.sl + v.sg) +
+        SK.dimV(366, Math.min(Y(H[0]), Y(S[1])), Math.max(Y(H[0]), Y(S[1])), '') + SK.txt(366, 224, 'loosest', 'middle') + SK.txt(366, 240, cl(cmax), 'middle', 'k-t k-v') +
+        SK.dimV(500, Math.min(Y(H[1]), Y(S[0])), Math.max(Y(H[1]), Y(S[0])), '') + SK.txt(500, 224, 'tightest', 'middle') + SK.txt(500, 240, cl(cmin), 'middle', 'k-t k-v') +
+        SK.txt(W - 20, 22, 'nominal size', 'end') + SK.ed(v, 'size', W - 20, 44, 'end') + SK.txt(30, 240, 'micrometres, to scale', 'start');
+      /* 2. the two extreme assemblies, with the gap or overlap exaggerated */
+      const dmax = Math.max(Math.abs(H[0]), Math.abs(H[1]), Math.abs(S[0]), Math.abs(S[1]), 1), R = 58, ex = 15 / dmax, B = 84;
+      const asm = (cx, hd, sd, t1, t2, c) => {
+        const cy = 126, rh = R + hd * ex, rs = R + sd * ex;
+        return `<path class="k-solid" fill-rule="evenodd" d="M${cx - B} ${cy - B}h${2 * B}v${2 * B}h${-2 * B}zM${r2(cx + rh)} ${cy}a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(-2 * rh)} 0a${r2(rh)} ${r2(rh)} 0 1 0 ${r2(2 * rh)} 0"/>` +
+          `<circle class="k-fill2" cx="${cx}" cy="${cy}" r="${r2(rs)}"/>` + (rs > rh ? `<circle class="k-bad" cx="${cx}" cy="${cy}" r="${r2((rs + rh) / 2)}" stroke-width="${r2(Math.max(1.5, rs - rh))}" opacity="0.6"/>` : '') +
+          `<path class="k-dash" d="M${cx - 12} ${cy}h24M${cx} ${cy - 12}v24"/>` + SK.txt(cx, 14, t1, 'middle', '') + SK.txt(cx, 30, t2, 'middle') + SK.txt(cx, cy + B + 18, cl(c), 'middle', 'k-t k-v');
+      };
+      const g2 = asm(150, H[0], S[1], 'Loosest', 'largest hole, smallest shaft', cmax) + asm(410, H[1], S[0], 'Tightest', 'smallest hole, largest shaft', cmin);
+      /* 3. where each deviation letter sits, tap to choose */
+      const q = d => Math.sign(d) * Math.sqrt(Math.abs(d)), strip = (y0, hole, sel, key, grade) => {
+        const bars = FIT_LETTERS.map(l => { try { return iso286(v.size, hole ? l.toUpperCase() : l, grade); } catch (e) { return null; } });
+        const all = bars.filter(Boolean).flat().map(q), top = Math.max(0, ...all), bot = Math.min(0, ...all), h = 74, YY = d => y0 + (top - q(d)) / ((top - bot) || 1) * h;
+        let s = `<path class="k-thin" d="M30 ${r2(YY(0))}H${W - 14}"/>` + SK.txt(26, YY(0) + 4, '0', 'end');
+        FIT_LETTERS.forEach((l, i) => {
+          const L = hole ? l.toUpperCase() : l, x = 40 + i * 34, b = bars[i], on = L === sel;
+          s += `<g data-set="${key}:${L}" role="button" aria-label="${hole ? 'Hole' : 'Shaft'} ${L}"><rect x="${x - 3}" y="${y0 - 6}" width="34" height="${h + 34}" fill="transparent"/>` +
+            (b ? `<rect class="${on ? 'k-fill2' : 'k-fill'}" x="${x}" y="${r2(YY(b[0]))}" width="24" height="${r2(Math.max(3, YY(b[1]) - YY(b[0])))}"/>` : '') +
+            `<text x="${x + 12}" y="${y0 + h + 20}" text-anchor="middle" class="${on ? 'k-ed' : 'k-t'}">${L}</text>` + (on ? `<path class="k-acc" d="M${x} ${y0 + h + 25}h24"/>` : '') + '</g>';
+        });
+        return s;
+      };
+      const g3 = SK.txt(30, 16, `Holes at IT${v.hg}`, 'start', '') + strip(30, true, v.hl, 'hl', +v.hg) + SK.txt(30, 156, `Shafts at IT${v.sg}`, 'start', '') + strip(170, false, v.sl, 'sl', +v.sg);
+      const exag = ex / (R / (v.size * 500));
       return {
-        svg: svgWrap(W, Hh, g, 'Tolerance zones of hole and shaft about the zero line'),
+        svg: [svgWrap(W, 252, g1, 'Tolerance zones of hole and shaft about the zero line'), svgWrap(W, 240, g2, 'Loosest and tightest assemblies'), svgWrap(W, 282, g3, 'Position of each deviation letter, tap to choose')],
+        cap: `Assemblies show the gap or overlap about ${fmt(exag, 2)} times larger than life. The letter chart uses a compressed scale so small and large deviations both show; tap a bar to pick that letter.`,
         out: [{ l: 'Fit', t: `<b>${fmt(v.size, 6)} ${name}</b> <span class="pill ${kind[0]}">${kind[1]}</span>` },
           { l: cmax >= 0 ? 'Maximum clearance' : 'Minimum interference', v: Math.abs(cmax), u: 'µm', hl: true }, { l: cmin >= 0 ? 'Minimum clearance' : 'Maximum interference', v: Math.abs(cmin), u: 'µm', hl: true },
           { h: `Hole ${v.hl}${v.hg}` }, { l: 'Deviations', t: `${sg(H[0])} / ${sg(H[1])} µm` }, { l: 'Maximum size', t: lim(H[0]) + ' mm' }, { l: 'Minimum size', t: lim(H[1]) + ' mm' }, { l: 'Tolerance', v: H[0] - H[1], u: 'µm' },

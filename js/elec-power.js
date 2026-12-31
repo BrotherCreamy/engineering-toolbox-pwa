@@ -44,8 +44,9 @@ function dcdcTool(topo, name, desc, def) {
               SK.part('sw', 180, 60, 180, 150, 'Q') + SK.part('c', 300, 60, 300, 150, 'Cout') + SK.wire(180, 150, 300, 150) + SK.gnd(240, 150)
             : SK.term(40, 60, 'Vin', 'middle') + SK.part('sw', 44, 60, 180, 60, 'Q') + SK.dot(180, 60) + SK.part('d', 300, 60, 180, 60, 'D') + SK.dot(300, 60) + SK.wire(300, 60, 400, 60) + SK.term(404, 60, '−Vout', 'start') +
               SK.part('l', 180, 60, 180, 150, 'L', lv) + SK.part('c', 300, 60, 300, 150, 'Cout') + SK.wire(180, 150, 300, 150) + SK.gnd(240, 150);
+        const live = SK.ed(v, 'Vin', 44, 92, 'middle') + SK.ed(v, 'Vo', 446, 92, 'middle') + SK.ed(v, 'Io', 446, 118, 'middle');
         return {
-          svg: [svgWrap(500, 185, sch, name + ' power stage'),
+          svg: [svgWrap(500, 185, sch + live, name + ' power stage'),
             plotSVG({ series: [{ pts, name: 'Inductor current, A', area: true }, { pts: [[0, IL], [2 * T, IL]], name: 'Average' }], xl: 'Time', xfmt: t => eng(t, 's', 3), ymin: 0, h: 210 })],
           out: [{ l: 'Duty cycle', v: D * 100, u: '%', hl: true }, { l: v.Ls > 0 ? 'Inductor (chosen)' : 'Inductor (suggested, E12)', v: L, eng: 'H', hl: true }, { l: 'Minimum inductance for target ripple', v: Lmin, eng: 'H' },
             { l: 'Output capacitance, minimum', v: Cmin, eng: 'F', hl: true }, { l: 'Output capacitor ESR, maximum', v: esr, eng: 'Ω' },

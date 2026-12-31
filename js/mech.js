@@ -49,14 +49,14 @@ const SEC_INPUTS = (pre, showIf = () => true) => [
   { k: 'tf', label: 'Flange thickness', dim: 'len', unit: 'mm', val: 8, pos: true, show: v => showIf(v) && ['ibeam', 'channel', 'tee'].includes(v[pre]) },
   { k: 'tw', label: 'Web thickness', dim: 'len', unit: 'mm', val: 5, pos: true, show: v => showIf(v) && ['ibeam', 'channel', 'tee'].includes(v[pre]) }
 ];
-function sectionSVG(shape, p, lab) {
+function sectionSVG(shape, p, lab, v) {
   const W = 300, H = 250, s = Math.min(170 / p.W, 170 / p.H), ox = (W - p.W * s) / 2 + 10, oy = (H + p.H * s) / 2 - 8;
   const X = x => r2(ox + x * s), Y = y => r2(oy - y * s); let g = '';
   if (p.round) g = `<circle class="k-fill" cx="${X(p.cx)}" cy="${Y(p.cy)}" r="${r2(p.W * s / 2)}"/>` + (p.di > 0 ? `<circle cx="${X(p.cx)}" cy="${Y(p.cy)}" r="${r2(p.di * s / 2)}" style="fill:var(--surface);stroke:var(--draw);stroke-width:1.4"/>` : '');
   else for (const [x, y, w, hh, sg] of p.R) g += `<rect ${sg > 0 ? 'class="k-fill"' : 'style="fill:var(--surface);stroke:var(--draw);stroke-width:1.4"'} x="${X(x)}" y="${Y(y + hh)}" width="${r2(w * s)}" height="${r2(hh * s)}"/>`;
   g += `<path class="k-dash" d="M${X(-0.12 * p.W)} ${Y(p.cy)}H${X(1.12 * p.W)}M${X(p.cx)} ${Y(-0.1 * p.H)}V${Y(1.1 * p.H)}"/><circle class="k-accf" cx="${X(p.cx)}" cy="${Y(p.cy)}" r="3.5"/>` +
     SK.txt(ox + p.W * s * 1.12 + 5, oy - p.cy * s + 4, 'x', 'start') + SK.txt(X(p.cx), Y(1.1 * p.H) - 4, 'y') +
-    SK.dimH(X(0), X(p.W), oy + 22, lab[0]) + SK.dimV(ox - 22, Y(p.H), Y(0), lab[1], -1);
+    SK.dimH(X(0), X(p.W), oy + 26, lab[0], undefined, v, p.round ? 'd' : 'b') + (p.round ? '' : SK.dimV(ox - 22, Y(p.H), Y(0), lab[1], -1, undefined, v, 'h'));
   return svgWrap(W, H, g, 'Cross-section with centroid and axes');
 }
 const SHAPES = [['rect', 'Rectangle'], ['rhs', 'Rectangular hollow section'], ['round', 'Round bar'], ['tube', 'Round tube'], ['ibeam', 'I-beam'], ['channel', 'Channel'], ['tee', 'Tee'], ['angle', 'Angle']];
@@ -75,7 +75,7 @@ tool({
         { h: 'About the y axis (vertical)' }, { l: 'Second moment Iy', v: p.Iy, dim: 'inertia', unit: 'cm⁴', hl: true }, { l: 'Section modulus Zy', v: p.Iy / p.cxMax, dim: 'secmod', unit: 'cm³' }, { l: 'Radius of gyration ry', v: Math.sqrt(p.Iy / p.A), dim: 'len', unit: 'mm' },
         { h: 'Centroid' }, { l: 'From left edge', v: p.cx, dim: 'len', unit: 'mm' }, { l: 'From bottom edge', v: p.cy, dim: 'len', unit: 'mm' }];
       if (p.J) out.push({ l: 'Polar second moment J', v: p.J, dim: 'inertia', unit: 'cm⁴' });
-      return { svg: sectionSVG(v.shape, p, p.round ? [mmf(p.W), ''] : [mmf(p.W), mmf(p.H)]), out,
+      return { svg: sectionSVG(v.shape, p, p.round ? [mmf(p.W), ''] : [mmf(p.W), mmf(p.H)], v), out,
         note: v.shape === 'angle' ? 'Angle values are about the axes parallel to the legs through the centroid, not the principal axes.' : 'Sharp corners assumed: rolled sections with root radii and tapered flanges differ by a few percent.' };
     }
   }
@@ -127,14 +127,22 @@ tool({
       const E = v.mat === 'custom' ? v.E : MATERIALS[v.mat][1];
       let I = v.I, cd = v.cdist; if (v.sec !== 'custom') { const p = sectionProps(v.sec, v); I = p.Ix; cd = p.cyMax; }
       const s = beamSolve(v.c, v.L, v.P, v.a, v.w, E * I), sig = Math.abs(s.Mmax) * cd / I, ratio = Math.abs(s.ymax) > 0 ? v.L / Math.abs(s.ymax) : Infinity;
-      /* beam sketch */
-      const x0 = 70, x1 = 530, by = 78, X = x => x0 + x / v.L * (x1 - x0), down = (pt ? v.P : v.w) >= 0;
+      /* beam sketch: load, supports with reactions, and the deflected shape (exaggerated) */
+      const BW = narrow() ? 400 : 600, x0 = narrow() ? 46 : 80, x1 = BW - x0, by = 92, X = x => x0 + x / v.L * (x1 - x0), down = (pt ? v.P : v.w) >= 0, kN = f => fmt(Math.abs(f) / 1000, 3) + ' kN';
       const wall = x => `<path class="k-solid" d="M${x - 5} ${by - 30}h10v60h-10z"/>`, pin = x => `<path class="k-b" d="M${x} ${by + 4}l-11 18h22z"/>`, roll = x => pin(x) + `<path class="k-thin" d="M${x - 14} ${by + 26}h28"/>`;
       let g = `<rect class="k-fill" x="${x0}" y="${by - 4}" width="${x1 - x0}" height="8"/>`;
       g += s.ends === 'ss' ? pin(x0) + roll(x1) : s.ends === 'c' ? wall(x0) : wall(x0) + wall(x1);
-      if (pt) g += SK.arrow(X(v.a), down ? by - 52 : by + 52, X(v.a), down ? by - 6 : by + 6) + SK.txt(X(v.a), down ? by - 58 : by + 66, fmt(Math.abs(v.P) / 1000, 4) + ' kN', 'middle', 'k-t k-v') + SK.dimH(x0, X(v.a), by + 48, fmt(v.a, 4) + ' m');
-      else { for (let i = 0; i <= 10; i++) g += SK.arrow(x0 + i * (x1 - x0) / 10, down ? by - 38 : by + 38, x0 + i * (x1 - x0) / 10, down ? by - 6 : by + 6); g += `<path class="k-acc" d="M${x0} ${down ? by - 38 : by + 38}H${x1}"/>` + SK.txt((x0 + x1) / 2, down ? by - 46 : by + 54, fmt(Math.abs(v.w) / 1000, 4) + ' kN/m', 'middle', 'k-t k-v'); }
-      g += SK.dimH(x0, x1, by + 76, fmt(v.L, 4) + ' m');
+      const ym = Math.abs(s.ymax), dsc = ym > 0 ? 30 / ym : 0; let dp = '';
+      s.xs.forEach((x, i) => { if (i % 15 === 0) dp += (dp ? 'L' : 'M') + r2(X(x)) + ' ' + r2(by - s.y[i] * dsc); });
+      const dmx = X(s.xy), dmy = by - s.ymax * dsc;
+      if (ym > 0) g += `<path class="k-acc" d="${dp}"/><circle class="k-accf" cx="${r2(dmx)}" cy="${r2(dmy)}" r="4"/>` + SK.txt(clamp(dmx, x0 + 70, x1 - 70), dmy + (s.ymax < 0 ? 18 : -10), 'deflects ' + fmt(ym * 1000, 3) + ' mm here', 'middle', 'k-t k-v');
+      if (pt) g += `<g data-drag="a" data-map="${x0} ${x1} 0 ${v.L}"><rect x="${r2(X(v.a) - 20)}" y="${down ? by - 56 : by + 6}" width="40" height="50" fill="transparent"/>` + SK.arrow(X(v.a), down ? by - 54 : by + 54, X(v.a), down ? by - 6 : by + 6) + `<circle class="k-accf" cx="${r2(X(v.a))}" cy="${down ? by - 54 : by + 54}" r="5"/></g>` + SK.ed(v, 'P', X(v.a), down ? by - 66 : by + 78, 'middle', '', kN(v.P));
+      else { for (let i = 0; i <= 10; i++) g += SK.arrow(x0 + i * (x1 - x0) / 10, down ? by - 38 : by + 38, x0 + i * (x1 - x0) / 10, down ? by - 6 : by + 6); g += `<path class="k-acc" d="M${x0} ${down ? by - 38 : by + 38}H${x1}"/>` + SK.ed(v, 'w', (x0 + x1) / 2, down ? by - 48 : by + 60, 'middle', '', fmt(Math.abs(v.w) / 1000, 4) + ' kN/m'); }
+      /* reactions */
+      const ry = by + 62, reac = (x, R, lab) => (Math.abs(R) > 1e-9 ? `<path class="tr-reac" d="M${x} ${R > 0 ? ry : ry - 26}V${R > 0 ? ry - 26 : ry}M${x - 5} ${R > 0 ? ry - 19 : ry - 7}L${x} ${R > 0 ? ry - 26 : ry}L${x + 5} ${R > 0 ? ry - 19 : ry - 7}"/>` : '') + SK.txt(x, ry + 14, lab + ' ' + kN(R), 'middle', 'k-t');
+      g += reac(x0, s.RA, s.ends === 'c' ? 'wall' : 'left') + (s.RB !== undefined ? reac(x1, s.RB, 'right') : '');
+      if (pt) g += SK.dimH(x0, X(v.a), by + 110, fmt(v.a, 4) + ' m', undefined, v, 'a');
+      g += SK.dimH(x0, x1, by + 140, fmt(v.L, 4) + ' m', undefined, v, 'L');
       const step = 8, pts = f => s.xs.filter((_, i) => i % step === 0).map((x, j) => [x, f(x, j * step)]);
       const shear = []; for (let i = 0; i <= 240; i++) { const x = v.L * i / 240; shear.push([x, s.V(x) / 1000]); if (pt && x < v.a && v.L * (i + 1) / 240 >= v.a) shear.push([v.a, s.V(v.a - 1e-9) / 1000], [v.a, s.V(v.a + 1e-9) / 1000]); }
       const warn = [];
@@ -147,11 +155,11 @@ tool({
       if (s.MB !== undefined) out.push({ l: 'Right fixing moment', v: Math.abs(s.MB), dim: 'moment', unit: 'kN·m' });
       out.push({ h: 'Section used' }, { l: 'Second moment of area', v: I, dim: 'inertia', unit: 'cm⁴' }, { l: 'Section modulus', v: I / cd, dim: 'secmod', unit: 'cm³' }, { l: 'Flexural stiffness EI', v: E * I / 1000, u: 'kN·m²' });
       return {
-        svg: [svgWrap(600, 170, g, 'Beam with supports and load'),
+        svg: [svgWrap(BW, 246, g, 'Beam with supports, load, reactions and deflected shape'),
           plotSVG({ series: [{ pts: [] }, { pts: shear, name: 'Shear force, kN', area: true }], xl: 'Position, m', h: 170 }),
           plotSVG({ series: [{ pts: pts((x, i) => s.m[i] / 1000), name: 'Bending moment, kN·m (sagging positive)', area: true }], xl: 'Position, m', h: 170 }),
           plotSVG({ series: [{ pts: pts((x, i) => s.y[i] * 1000), name: 'Deflection, mm' }], xl: 'Position, m', h: 170 })],
-        out, warn, note: 'Euler-Bernoulli bending, small deflections, self-weight not included (add it as a uniform load). Stress is the elastic bending stress at the extreme fibre.'
+        cap: pt ? 'Drag the load along the beam. The orange curve is the deflected shape, exaggerated.' : 'The orange curve is the deflected shape, exaggerated.', out, warn, note: 'Euler-Bernoulli bending, small deflections, self-weight not included (add it as a uniform load). Stress is the elastic bending stress at the extreme fibre.'
       };
     }
   }

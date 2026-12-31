@@ -31,18 +31,18 @@ tool({
       const rv = eng(R1, 'Ω'), fv = eng(Rf, 'Ω');
       if (cfg === 'inv') {
         gain = -k; ng = 1 + k; vo = gain * V1; zin = eng(R1, 'Ω'); eq = 'Vout = −(Rf / R1) · V1';
-        g = SK.term(40, 80, 'V1', 'middle') + SK.part('r', 44, 80, 170, 80, 'R1', rv) + SK.wire(170, 80, 250, 80) + ampTopFb('Rf', fv) + SK.opamp(250, 95, false) + ampPlusGnd() + ampOut();
+        g = SK.term(40, 80, 'V1', 'middle') + SK.part('r', 44, 80, 170, 80, 'R1', rv, v, 'R1') + SK.wire(170, 80, 250, 80) + ampTopFb('Rf', fv) + SK.opamp(250, 95, false) + ampPlusGnd() + ampOut();
       } else if (cfg === 'non') {
         gain = 1 + k; ng = gain; vo = gain * V1; zin = 'Very high (op-amp input)'; eq = 'Vout = (1 + Rf / R1) · V1';
         g = SK.term(40, 80, 'V1', 'middle') + SK.wire(44, 80, 250, 80) + SK.opamp(250, 95, true) + SK.wire(250, 110, 236, 110, 236, 160) + SK.dot(236, 160) +
-          SK.part('r', 236, 160, 340, 160, 'Rf', fv) + SK.wire(340, 160, 340, 95) + SK.dot(340, 95) + SK.part('r', 236, 160, 236, 225, 'R1', rv) + SK.gnd(236, 225) + ampOut();
+          SK.part('r', 236, 160, 340, 160, 'Rf', fv) + SK.wire(340, 160, 340, 95) + SK.dot(340, 95) + SK.part('r', 236, 160, 236, 225, 'R1', rv, v, 'R1') + SK.gnd(236, 225) + ampOut();
       } else if (cfg === 'diff') {
         gain = k; ng = 1 + k; vo = k * (V2 - V1); zin = `${eng(R1, 'Ω')} on V1, ${eng(R1 + Rf, 'Ω')} on V2`; eq = 'Vout = (Rf / R1) · (V2 − V1)';
-        g = SK.term(40, 80, 'V1', 'middle') + SK.part('r', 44, 80, 170, 80, 'R1', rv) + SK.wire(170, 80, 250, 80) + ampTopFb('Rf', fv) + SK.opamp(250, 95, false) +
-          SK.term(40, 130, 'V2', 'middle') + SK.part('r', 44, 130, 170, 130, 'R1', rv) + SK.wire(170, 130, 232, 130, 232, 110, 250, 110) + SK.dot(232, 130) + SK.part('r', 232, 130, 232, 200, 'Rf', fv) + SK.gnd(232, 200) + ampOut();
+        g = SK.term(40, 80, 'V1', 'middle') + SK.part('r', 44, 80, 170, 80, 'R1', rv, v, 'R1') + SK.wire(170, 80, 250, 80) + ampTopFb('Rf', fv) + SK.opamp(250, 95, false) +
+          SK.term(40, 130, 'V2', 'middle') + SK.part('r', 44, 130, 170, 130, 'R1', rv, v, 'R1') + SK.wire(170, 130, 232, 130, 232, 110, 250, 110) + SK.dot(232, 130) + SK.part('r', 232, 130, 232, 200, 'Rf', fv) + SK.gnd(232, 200) + ampOut();
       } else {
         gain = -k; ng = 1 + 2 * k; vo = -k * (V1 + V2); zin = eng(R1, 'Ω') + ' each input'; eq = 'Vout = −(Rf / R1) · (V1 + V2)';
-        g = SK.term(40, 55, 'V1', 'middle') + SK.part('r', 44, 55, 150, 55, 'R1', rv) + SK.wire(150, 55, 170, 55, 170, 80) + SK.term(40, 115, 'V2', 'middle') + SK.part('r', 44, 115, 150, 115, 'R1', rv) +
+        g = SK.term(40, 55, 'V1', 'middle') + SK.part('r', 44, 55, 150, 55, 'R1', rv, v, 'R1') + SK.wire(150, 55, 170, 55, 170, 80) + SK.term(40, 115, 'V2', 'middle') + SK.part('r', 44, 115, 150, 115, 'R1', rv, v, 'R1') +
           SK.wire(150, 115, 170, 115, 170, 80) + SK.dot(170, 80) + SK.wire(170, 80, 250, 80) + ampTopFb('Rf', fv) + SK.opamp(250, 95, false) + ampPlusGnd() + ampOut();
       }
       const bw = v.gbw / ng, roll = 1 / Math.hypot(1, v.f / bw), vpk = Math.abs(vo), srNeed = 2 * Math.PI * v.f * vpk / 1e6, fpb = vpk > 0 ? v.sr * 1e6 / (2 * Math.PI * vpk) : Infinity;
@@ -104,10 +104,10 @@ tool({
       if (!warn.length) warn.push(['good', 'All three op-amp outputs stay inside their swing at this input.']);
       const r1 = eng(v.R1, 'Ω'), r2 = eng(v.R2, 'Ω'), r3 = eng(R3, 'Ω');
       const g = SK.term(40, 35, 'IN+', 'middle') + SK.wire(44, 35, 120, 35) + SK.opamp(120, 50, true) + SK.term(40, 225, 'IN−', 'middle') + SK.wire(44, 225, 120, 225) + SK.opamp(120, 210, false) +
-        SK.wire(120, 65, 100, 65, 100, 100) + SK.dot(100, 100) + SK.part('r', 100, 100, 200, 100, 'R1', r1) + SK.wire(200, 100, 200, 50) + SK.dot(200, 50) + SK.wire(180, 50, 210, 50) +
+        SK.wire(120, 65, 100, 65, 100, 100) + SK.dot(100, 100) + SK.part('r', 100, 100, 200, 100, 'R1', r1, v, 'R1') + SK.wire(200, 100, 200, 50) + SK.dot(200, 50) + SK.wire(180, 50, 210, 50) +
         SK.part('r', 100, 100, 100, 160, '', '') + SK.txt(90, 127, 'Rg', 'end') + SK.txt(90, 141, eng(Rg, 'Ω'), 'end', 'k-t k-v') +
         SK.wire(120, 195, 100, 195, 100, 160) + SK.dot(100, 160) + SK.part('r', 100, 160, 200, 160, 'R1') + SK.wire(200, 160, 200, 210) + SK.dot(200, 210) + SK.wire(180, 210, 210, 210) +
-        SK.part('r', 210, 50, 300, 50, 'R2', r2) + SK.dot(300, 50) + SK.wire(300, 50, 300, 115, 330, 115) + SK.part('r', 300, 50, 410, 50, 'R3', r3) + SK.wire(410, 50, 410, 130) + SK.dot(410, 130) +
+        SK.part('r', 210, 50, 300, 50, 'R2', r2, v, 'R2') + SK.dot(300, 50) + SK.wire(300, 50, 300, 115, 330, 115) + SK.part('r', 300, 50, 410, 50, 'R3', r3) + SK.wire(410, 50, 410, 130) + SK.dot(410, 130) +
         SK.part('r', 210, 210, 300, 210, 'R2', r2) + SK.dot(300, 210) + SK.wire(300, 210, 300, 145, 330, 145) + SK.part('r', 300, 210, 400, 210, 'R3', r3) + SK.gnd(400, 210) +
         SK.opamp(330, 130, false) + SK.wire(390, 130, 450, 130) + SK.term(454, 130, 'Vout', 'start');
       out.push({ l: 'Rg, nearest E96', v: Rg, eng: 'Ω', hl: true }, { l: 'Rg ideal', v: Ri, eng: 'Ω' }, { l: 'R3, nearest E96', v: R3, eng: 'Ω' }, { l: 'Actual gain', v: G, u: 'V/V', hl: true },

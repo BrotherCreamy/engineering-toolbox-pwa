@@ -65,14 +65,21 @@ const SK = {
     const p = (da) => `${r2(x2 - h * Math.cos(a + da))} ${r2(y2 - h * Math.sin(a + da))}`;
     return `<path class="${cls}" d="M${r2(x1)} ${r2(y1)}L${r2(x2)} ${r2(y2)}M${p(w)}L${r2(x2)} ${r2(y2)}L${p(-w)}"/>`;
   },
-  dimH(x1, x2, y, label, cls = 'k-dim') {
-    return `<path class="${cls}" d="M${r2(x1)} ${y - 5}v10M${r2(x2)} ${y - 5}v10M${r2(x1)} ${y}H${r2(x2)}M${r2(x1 + 6)} ${y - 3}L${r2(x1)} ${y}L${r2(x1 + 6)} ${y + 3}M${r2(x2 - 6)} ${y - 3}L${r2(x2)} ${y}L${r2(x2 - 6)} ${y + 3}"/>` + SK.txt((x1 + x2) / 2, y - 5, label);
+  /* A boxed, tappable value bound to input k. Falls back to plain text (alt) when that input is not on show. */
+  ed(v, k, x, y, anchor = 'middle', pre = '', alt) {
+    if (!(v && v._lab && k in v._lab)) return SK.txt(x, y, alt !== undefined ? alt : pre + fmt(v[k]), anchor, 'k-t k-v');
+    const lab = pre + v._lab[k], big = narrow(), w = lab.length * (big ? 8.5 : 7.3) + 12, h = big ? 23 : 19;
+    const bx = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w + 6 : x - 6;
+    return `<g class="k-edg" data-k="${k}" tabindex="0" role="button" aria-label="Edit ${esc(lab)}"><rect class="k-edb" x="${r2(bx)}" y="${r2(y - h + 5)}" width="${r2(w)}" height="${h}" rx="3"/><text x="${r2(x)}" y="${r2(y)}" text-anchor="${anchor}" class="k-ed">${esc(lab)}</text></g>`;
   },
-  dimV(x, y1, y2, label, side = 1, cls = 'k-dim') {
-    return `<path class="${cls}" d="M${x - 5} ${r2(y1)}h10M${x - 5} ${r2(y2)}h10M${x} ${r2(y1)}V${r2(y2)}M${x - 3} ${r2(y1 + 6)}L${x} ${r2(y1)}L${x + 3} ${r2(y1 + 6)}M${x - 3} ${r2(y2 - 6)}L${x} ${r2(y2)}L${x + 3} ${r2(y2 - 6)}"/>` + SK.txt(x + 7 * side, (y1 + y2) / 2 + 4, label, side > 0 ? 'start' : 'end');
+  dimH(x1, x2, y, label, cls = 'k-dim', v, k) {
+    return `<path class="${cls}" d="M${r2(x1)} ${y - 5}v10M${r2(x2)} ${y - 5}v10M${r2(x1)} ${y}H${r2(x2)}M${r2(x1 + 6)} ${y - 3}L${r2(x1)} ${y}L${r2(x1 + 6)} ${y + 3}M${r2(x2 - 6)} ${y - 3}L${r2(x2)} ${y}L${r2(x2 - 6)} ${y + 3}"/>` + (k ? SK.ed(v, k, (x1 + x2) / 2, y - 8, 'middle', '', label) : SK.txt((x1 + x2) / 2, y - 5, label));
+  },
+  dimV(x, y1, y2, label, side = 1, cls = 'k-dim', v, k) {
+    return `<path class="${cls}" d="M${x - 5} ${r2(y1)}h10M${x - 5} ${r2(y2)}h10M${x} ${r2(y1)}V${r2(y2)}M${x - 3} ${r2(y1 + 6)}L${x} ${r2(y1)}L${x + 3} ${r2(y1 + 6)}M${x - 3} ${r2(y2 - 6)}L${x} ${r2(y2)}L${x + 3} ${r2(y2 - 6)}"/>` + (k ? SK.ed(v, k, x + 11 * side, (y1 + y2) / 2 + 4, side > 0 ? 'start' : 'end', '', label) : SK.txt(x + 7 * side, (y1 + y2) / 2 + 4, label, side > 0 ? 'start' : 'end'));
   },
   /* two-terminal part drawn from (x1,y1) to (x2,y2). type: r c l d v i sw */
-  part(type, x1, y1, x2, y2, name, val) {
+  part(type, x1, y1, x2, y2, name, val, v, k) {
     const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
     const B = { r: 30, c: 8, l: 36, d: 14, v: 28, i: 28, sw: 24 }[type], a = (len - B) / 2, b = a + B, c = len / 2;
     let s = `<path class="k-w" d="M0 0H${r2(a)}M${r2(b)} 0H${r2(len)}"/>`;
@@ -86,8 +93,9 @@ const SK = {
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, horiz = Math.abs(dx) >= Math.abs(dy), off = type === 'v' || type === 'i' ? 19 : 14;
     let t = '';
     if (type === 'v') { const ux = dx / len * 6.5, uy = dy / len * 6.5; t += SK.txt(mx + ux, my + uy + 4, '+', 'middle', 'k-pm') + SK.txt(mx - ux, my - uy + 4, '−', 'middle', 'k-pm'); }
-    if (horiz) { if (name) t += SK.txt(mx, my - off + 1, name); if (val) t += SK.txt(mx, my + off + 10, val, 'middle', 'k-t k-v'); }
-    else { if (name) t += SK.txt(mx + off + 2, my - 2, name, 'start'); if (val) t += SK.txt(mx + off + 2, my + 12, val, 'start', 'k-t k-v'); }
+    const live = k && v && v._lab && k in v._lab;
+    if (horiz) { if (name) t += SK.txt(mx, my - off + 1, name); if (val) t += live ? SK.ed(v, k, mx, my + off + 13) : SK.txt(mx, my + off + 10, val, 'middle', 'k-t k-v'); }
+    else { if (name) t += SK.txt(mx + off + 2, my - 4, name, 'start'); if (val) t += live ? SK.ed(v, k, mx + off + 6, my + 15, 'start') : SK.txt(mx + off + 2, my + 12, val, 'start', 'k-t k-v'); }
     return `<g transform="translate(${r2(x1)} ${r2(y1)}) rotate(${r2(ang)})">${s}</g>${t}`;
   },
   /* op-amp body. Inputs at (x, y-15) and (x, y+15), output at (x+60, y). plusTop puts the non-inverting input on top. */

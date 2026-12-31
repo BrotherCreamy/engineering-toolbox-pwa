@@ -5,7 +5,7 @@
    Standards and reference tables sit inside the category they belong to, not in a category of their own. */
 const PLANNED = {
   mechanical: {
-    'Structures': ['Stress, strain and Mohr\'s circle', 'Column buckling', 'Shaft torsion and combined loading', 'Fatigue (Goodman)', 'Natural frequency and vibration'],
+    'Structures': ['Shared 2D structure simulator behind the beam, truss and frame tools', 'Stress, strain and Mohr\'s circle', 'Column buckling', 'Shaft torsion and combined loading', 'Fatigue (Goodman)', 'Natural frequency and vibration'],
     'Fasteners and joints': ['Fillet weld group strength', 'Press and shrink fits', 'UNC and UNF threads', 'Pipe threads', 'Trapezoidal and ACME threads', 'Counterbore and countersink sizes', 'Nuts and washers', 'Circlips', 'Dowel and spring pins', 'Keys and keyways', 'O-rings and grooves'],
     'Fits and tolerances': ['ISO 2768 general tolerances', 'GD&T symbols', 'Surface roughness', 'Welding symbols', 'Drawing standards'],
     'Sections and materials': ['Bearing dimension tables', 'Steel sections', 'Pipe sizes and schedules', 'Flanges', 'T-slot aluminium profiles', 'Material properties'],
@@ -13,7 +13,7 @@ const PLANNED = {
     'Fluids and thermal': ['Pneumatic cylinder force and air use', 'Hydraulic cylinder and pump', 'Pipe pressure drop', 'Orifice flow, Cv and Kv', 'Pump and fan power', 'Heat transfer', 'Thermal expansion', 'Pressure vessels', 'Pneumatic and hydraulic symbols', 'ISO cylinder dimensions', 'Compressed air quality']
   },
   electrical: {
-    'Circuit analysis': ['Thevenin and Norton', 'Star-delta transform', 'AC phasors and impedance', 'RLC transient and resonance', 'Resistor colour code, series and parallel'],
+    'Circuit analysis': ['Shared circuit simulation framework behind the filter, amplifier and converter tools', 'Thevenin and Norton', 'Star-delta transform', 'AC phasors and impedance', 'RLC transient and resonance', 'Resistor colour code, series and parallel'],
     'Filters': ['Multiple-feedback active filters', 'Digital filters and biquad coefficients'],
     'Amplifiers and signal conditioning': ['Bridge and load cell front end', 'RTD and thermocouple conditioning', '4 to 20 mA loop design', 'Current sensing', 'Comparator with hysteresis', 'ADC front end and error budget', 'Noise calculator', 'Integrator and differentiator'],
     'Power electronics': ['SEPIC, flyback and forward converters', 'Snubber design', 'Inductor and transformer magnetics', 'Rectifier and bulk capacitor', 'Linear regulator and LDO', 'Loop compensation', 'H-bridge and motor drive sizing', 'Heatsink selection'],
