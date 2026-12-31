@@ -125,7 +125,7 @@ tool({
     const pal = [['sel', 'Select'], ['w', 'Wire'], ['r', 'Resistor'], ['c', 'Capacitor'], ['l', 'Inductor'], ['v', 'DC source'], ['a', 'AC source'], ['i', 'Current source'], ['d', 'Diode'], ['s', 'Switch'], ['g', 'Ground']];
     root.innerHTML = `<div class="simwrap">
       <div class="palette" role="toolbar" aria-label="Parts">${pal.map(p => `<button type="button" class="btn" data-mode="${p[0]}">${p[1]}</button>`).join('')}</div>
-      <canvas class="simcv" id="sim-cv" aria-label="Circuit drawing area"></canvas>
+      <div class="simcvw"><canvas class="simcv" id="sim-cv" aria-label="Circuit drawing area"></canvas><input class="dgin" id="sim-ed" type="text" autocomplete="off" spellcheck="false" aria-label="Edit part value" hidden></div>
       <div class="simbar" id="sim-insp"></div>
       <canvas class="scope" id="sim-scope" aria-label="Scope trace of the selected part"></canvas>
       <div class="simbar">
@@ -135,7 +135,7 @@ tool({
         <label>Speed <input id="sim-spf" type="range" min="1" max="60"></label>
         <span class="read" id="sim-time"></span>
       </div>
-      <p class="note">Pick a part, then drag on the grid from one end to the other. In Select, tap a part to edit or delete it, drag to move it, and tap a switch to flip it. Sources have + at the end you drag to. With no ground placed, the first source's negative end is 0 V.</p></div>`;
+      <p class="note">Pick a part, then drag on the grid from one end to the other. In Select, tap a boxed value to change it, tap a part to edit or delete it, drag to move it, and tap a switch to flip it. Sources have + at the end you drag to. With no ground placed, the first source's negative end is 0 V.</p></div>`;
     const cv = $('#sim-cv', root), ctx = cv.getContext && cv.getContext('2d'), sc = $('#sim-scope', root), sx = sc.getContext && sc.getContext('2d'), insp = $('#sim-insp', root);
     const hex = h => { h = h.trim(); if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); };
     const mix = (a, b, t) => `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(',')})`;
@@ -173,7 +173,14 @@ tool({
       return best;
     }
     cv.addEventListener('pointerdown', e => {
-      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+      e.preventDefault();
+      if (mode === 'sel') {                       /* a tap on a boxed value edits it in place */
+        const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+        const le = S.els.find(x => x.lab && px >= x.lab[0] && px <= x.lab[0] + x.lab[2] && py >= x.lab[1] && py <= x.lab[1] + x.lab[3]);
+        if (le) { if (le !== sel) { sel = le; hist.length = 0; paintInsp(); } edEl = le; sed.value = le.val; sed.classList.remove('bad'); sed.hidden = false;
+          sed.style.left = clamp(le.lab[0] + le.lab[2] / 2 - 57, 2, Math.max(2, cv.clientWidth - 118)) + 'px'; sed.style.top = (le.lab[1] - 9) + 'px'; sed.focus(); sed.select(); return; }
+      }
+      try { cv.setPointerCapture(e.pointerId); } catch (x) {}
       const p = gp(e); down = { s: snap(p), cur: snap(p), moved: false };
       if (mode === 'sel') { const h = hit(p); if (h !== sel) { sel = h; hist.length = 0; paintInsp(); } if (sel) down.orig = [sel.a.slice(), sel.b.slice()]; }
     });
@@ -211,6 +218,15 @@ tool({
       else if (t.id === 'sim-dt') { const x = parseEng(t.value); if (x > 0) { S.dt = x; persist(); } }
       else if (t.id === 'sim-spf') { spf = +t.value; persist(); }
     });
+    const sed = $('#sim-ed', root); let edEl = null;
+    const closeEd = () => { edEl = null; sed.hidden = true; };
+    sed.addEventListener('input', () => {
+      if (!edEl) return; const x = parseEng(sed.value), bad = !isFinite(x) || ('rcl'.includes(edEl.t) && !(x > 0));
+      sed.classList.toggle('bad', bad); if (bad) return;
+      edEl.val = sed.value; changed(); const f = $('#sim-val', root); if (f && sel === edEl) f.value = sed.value;
+    });
+    sed.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); closeEd(); } });
+    sed.addEventListener('blur', closeEd);
     root.addEventListener('change', e => { if (e.target.id === 'sim-preset' && e.target.value) { const p = SIM_PRESETS[e.target.value]; load(simFromPreset(p), p.dt, p.spf); e.target.value = ''; paintInsp(); paintUI(); persist(); } });
 
     function body(e, len) {            /* symbol along +x, centred on len/2 */
@@ -267,10 +283,14 @@ tool({
         }
         ctx.restore();
         if (e.val !== undefined && e.val !== '' && !e.ghost) {
-          const horiz = Math.abs(bx - ax) >= Math.abs(by - ay), txt = eng(e.x, SIM_TYPES[e.t].u, 3);
-          ctx.fillStyle = mix(col.ink2, col.ink2, 0); ctx.textAlign = horiz ? 'center' : 'left';
-          ctx.fillText(txt, (ax + bx) / 2 + (horiz ? 0 : g * 0.65), (ay + by) / 2 + (horiz ? -g * 0.75 : 0));
-        }
+          /* value label, drawn as a boxed field: tapping it in Select opens the editor */
+          const horiz = Math.abs(bx - ax) >= Math.abs(by - ay), txt = eng(e.x, SIM_TYPES[e.t].u, 3), tw = ctx.measureText(txt).width;
+          const lx = (ax + bx) / 2 + (horiz ? 0 : g * 0.7), ly = (ay + by) / 2 + (horiz ? -g * 0.8 : 0), left = horiz ? lx - tw / 2 : lx;
+          e.lab = [left - 5, ly - 10, tw + 10, 20];
+          ctx.fillStyle = mix(col.surf, col.surf, 0); ctx.strokeStyle = mix(col.acc, col.acc, 0); ctx.lineWidth = 1; ctx.setLineDash([3, 2]);
+          ctx.beginPath(); ctx.rect(e.lab[0], e.lab[1], e.lab[2], e.lab[3]); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = mix(col.acc, col.acc, 0); ctx.textAlign = 'left'; ctx.fillText(txt, left, ly + 1);
+        } else e.lab = null;
       }
       ctx.globalAlpha = 1;
       /* junction dots */

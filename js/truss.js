@@ -48,12 +48,12 @@ tool({
   tags: 'truss frame pin jointed bridge roof method of joints stiffness member force tension compression reaction deflection simulate 2d structure',
   render(root) {
     let T = store.get('in.truss', null); if (!T || !T.nodes) T = trussPreset('pratt');
-    let mode = 'sel', sel = null, down = null, sol = trussSolve(T);
+    let mode = 'sel', sel = null, down = null, sol = trussSolve(T), ed = null;
     root.innerHTML = `<div class="simwrap">
       <div class="simbar"><div class="seg" id="tr-mode" style="flex:1;min-width:240px;max-width:380px"><button type="button" data-m="sel">Select and move</button><button type="button" data-m="draw">Draw members</button></div>
         <label>Example <select id="tr-preset" class="inp" style="width:auto"><option value="">Choose...</option>${Object.keys(TRUSS_PRESETS).map(k => `<option value="${k}">${TRUSS_PRESETS[k][0]}</option>`).join('')}</select></label>
         <button type="button" class="btn" id="tr-clear">Clear</button></div>
-      <div class="tr-wrap" id="tr-wrap"></div>
+      <div class="tr-wrap" id="tr-wrap"><div id="tr-body"></div></div>
       <div class="simbar" id="tr-insp"></div>
       <div class="simbar">
         <label>Material <select id="tr-mat" class="inp" style="width:auto">${Object.keys(MATERIALS).map(k => `<option value="${k}">${MATERIALS[k][0]}</option>`).join('')}</select></label>
@@ -61,7 +61,9 @@ tool({
         <label>Grid spacing <input id="tr-grid" class="inp" type="text" inputmode="decimal"> m</label></div>
       <div id="tr-res"></div>
       <p class="note">Joints are pinned and members carry axial force only, so loads belong on joints. All members share one area and material. Compression members are not checked for buckling: compare their force with the Euler load for the section you choose.</p></div>`;
-    const wrap = $('#tr-wrap', root), insp = $('#tr-insp', root), res = $('#tr-res', root);
+    const wrap = $('#tr-wrap', root), body = $('#tr-body', root), insp = $('#tr-insp', root), res = $('#tr-res', root);
+    /* a boxed value in the drawing that opens the editor when tapped */
+    const edl = (k, x, y, text, anchor = 'middle') => { const w = text.length * 6.8 + 10, bx = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w + 5 : x - 5; return `<g class="k-edg" data-k="${k}" tabindex="0" role="button" aria-label="Edit ${esc(text)}"><rect class="k-edb" x="${r2(bx)}" y="${r2(y - 13)}" width="${r2(w)}" height="18" rx="3"/><text class="tr-ed" x="${r2(x)}" y="${r2(y)}" text-anchor="${anchor}">${esc(text)}</text></g>`; };
     const kN = f => fmt(Math.abs(f) / 1000, 3);
     const nodeAt = (x, y) => T.nodes.findIndex(n => n.x === x && n.y === y);
     function draw() {
@@ -86,8 +88,9 @@ tool({
         if (p.s === 'pin' || p.s === 'ry') g += `<path class="tr-sup" d="M${x} ${y + 5}l-10 15h20z"/>` + (p.s === 'ry' ? `<circle class="tr-sup" cx="${x - 5}" cy="${y + 24}" r="3.5"/><circle class="tr-sup" cx="${x + 5}" cy="${y + 24}" r="3.5"/>` : `<path class="tr-sup" d="M${x - 14} ${y + 20}h28"/>`);
         if (p.s === 'rx') g += `<path class="tr-sup" d="M${x - 5} ${y}l-15 -10v20z"/><circle class="tr-sup" cx="${x - 24}" cy="${y - 5}" r="3.5"/><circle class="tr-sup" cx="${x - 24}" cy="${y + 5}" r="3.5"/>`;
         /* load arrows start at the joint and point the way the load pushes, clear of the members above */
-        if (fy) g += SK.arrow(x, fy > 0 ? y + 9 : y - 9, x, fy > 0 ? y + al + 8 : y - al - 8, 'tr-load') + `<text class="tr-lab tr-ld" x="${x}" y="${fy > 0 ? y + al + 22 : y - al - 13}" text-anchor="middle">${fmt(Math.abs(fy), 3)} kN</text>`;
-        if (fx) g += SK.arrow(fx > 0 ? x + 9 : x - 9, y, fx > 0 ? x + al + 8 : x - al - 8, y, 'tr-load') + `<text class="tr-lab tr-ld" x="${fx > 0 ? x + al + 12 : x - al - 12}" y="${y + 4}" text-anchor="${fx > 0 ? 'start' : 'end'}">${fmt(Math.abs(fx), 3)} kN</text>`;
+        const eK = ed ? ed.key() : null, dn = fy >= 0, rt = fx >= 0;       /* a load being edited stays on show even while its box is empty */
+        if (fy || eK === 'fy' + i) g += SK.arrow(x, dn ? y + 9 : y - 9, x, dn ? y + al + 8 : y - al - 8, 'tr-load') + edl('fy' + i, x, dn ? y + al + 23 : y - al - 13, p.fy + ' kN');
+        if (fx || eK === 'fx' + i) g += SK.arrow(rt ? x + 9 : x - 9, y, rt ? x + al + 8 : x - al - 8, y, 'tr-load') + edl('fx' + i, rt ? x + al + 14 : x - al - 14, y + 4, p.fx + ' kN', rt ? 'start' : 'end');
         if (s.ok) {
           const Rx = s.R[2 * i], Ry = s.R[2 * i + 1], tiny = nmax * 1e-6 + 1e-9, oy = y + 27, rl = small ? 13 : 24;
           if (Math.abs(Ry) > tiny) g += SK.arrow(x, Ry > 0 ? oy + rl : oy, x, Ry > 0 ? oy : oy + rl, 'tr-reac') + `<text class="tr-lab tr-rc" x="${x}" y="${oy + rl + 12}" text-anchor="middle">${kN(Ry)} kN</text>`;
@@ -95,8 +98,11 @@ tool({
         }
         g += `<circle class="tr-node${sel && sel.t === 'n' && sel.i === i ? ' tr-sel' : ''}" cx="${x}" cy="${y}" r="${small ? 6.5 : 8}"/><text x="${x}" y="${y + 3.5}" text-anchor="middle" style="font-size:${small ? 9 : 10}px">${i + 1}</text>`;
       });
-      g += `<text class="tr-lab tr-0" x="8" y="16">${s.ok ? `kN. T tension, C compression. Deflection drawn ×${fmt(scale, 2)}` : 'Not solved'}</text>`;
-      wrap.innerHTML = `<svg width="${W}" height="${r2(H)}" role="img" aria-label="Truss with member forces, reactions and deflected shape">${g}</svg>`;
+      g += `<text class="tr-lab tr-0" x="8" y="16">${s.ok ? (small ? `T tension, C compression, shape ×${fmt(scale, 2)}` : `Forces in kN. T tension, C compression. Deflection drawn ×${fmt(scale, 2)}`) : 'Not solved'}</text>`;
+      /* scale bar for one grid square, and the member area: both editable */
+      g += `<path class="k-dim" d="M10 ${r2(H - 10)}h${r2(c)}M10 ${r2(H - 14)}v8M${r2(10 + c)} ${r2(H - 14)}v8"/>` + edl('grid', 10 + c / 2, H - 18, T.grid + ' m') + edl('A', W - 10, H - 10, 'area ' + T.A + ' mm²', 'end');
+      body.innerHTML = `<svg width="${W}" height="${r2(H)}" role="img" aria-label="Truss with member forces, reactions and deflected shape">${g}</svg>`;
+      if (ed) ed.place();
     }
     function results() {
       const s = sol;
@@ -113,7 +119,7 @@ tool({
     function paintInsp() {
       $$('#tr-mode button', root).forEach(b => b.classList.toggle('on', b.dataset.m === mode));
       $('#tr-mat', root).value = T.mat; if (document.activeElement !== $('#tr-A', root)) $('#tr-A', root).value = T.A; if (document.activeElement !== $('#tr-grid', root)) $('#tr-grid', root).value = T.grid;
-      if (!sel) { insp.innerHTML = `<span class="note" style="margin:0">${mode === 'draw' ? 'Drag between grid points to add a member. Joints are made for you.' : 'Tap a joint to set its support and load, or drag it to move. Tap a member to select it.'}</span>`; return; }
+      if (!sel) { insp.innerHTML = `<span class="note" style="margin:0">${mode === 'draw' ? 'Drag between grid points to add a member. Joints are made for you.' : 'Tap a joint to set its support and load, or drag it to move. Tap any boxed number in the drawing to change it.'}</span>`; return; }
       if (sel.t === 'n') {
         const p = T.nodes[sel.i];
         insp.innerHTML = `<b>Joint ${sel.i + 1}</b><label>Support <select id="tr-sup" class="inp" style="width:auto"><option value="">None</option><option value="pin">Pin</option><option value="ry">Roller, holds vertical</option><option value="rx">Roller, holds horizontal</option></select></label>
@@ -124,12 +130,21 @@ tool({
         insp.innerHTML = `<b>Member ${sel.i + 1}</b><span>joint ${m[0] + 1} to joint ${m[1] + 1}${sol.ok ? ', ' + fmt(sol.geo[sel.i].L, 4) + ' m, ' + kN(sol.N[sel.i]) + ' kN ' + (sol.N[sel.i] > 0 ? 'tension' : 'compression') : ''}</span><button type="button" class="btn" id="tr-del">Delete member</button>`;
       }
     }
+    ed = drawingEditor(wrap, body, {
+      get: k => (k === 'grid' ? T.grid : k === 'A' ? T.A : T.nodes[+k.slice(2)][k.slice(0, 2)]),
+      set(k, val) {
+        const x = parseEng(val);
+        if (k === 'grid' || k === 'A') { T[k] = val; changed(true); return x > 0; }
+        T.nodes[+k.slice(2)][k.slice(0, 2)] = val; changed(true); return isFinite(x);
+      }
+    });
     const changed = (insp0) => { store.set('in.truss', T); sol = trussSolve(T); draw(); results(); if (insp0) paintInsp(); };
     const gp = e => { const r = wrap.getBoundingClientRect(), c = r.width / TRUSS_COLS; return [(e.clientX - r.left) / c, TRUSS_ROWS - (e.clientY - r.top) / c]; };
     const snap = p => [clamp(Math.round(p[0]), 0, TRUSS_COLS), clamp(Math.round(p[1]), 0, TRUSS_ROWS)];
     const hitNode = p => { let b = -1, d = 0.5; T.nodes.forEach((n, i) => { const dd = Math.hypot(n.x - p[0], n.y - p[1]); if (dd < d) { d = dd; b = i; } }); return b; };
     const hitMem = p => { let b = -1, d = 0.32; T.mem.forEach((m, i) => { const a = T.nodes[m[0]], q = T.nodes[m[1]], dx = q.x - a.x, dy = q.y - a.y, t = clamp(((p[0] - a.x) * dx + (p[1] - a.y) * dy) / (dx * dx + dy * dy), 0, 1), dd = Math.hypot(p[0] - a.x - t * dx, p[1] - a.y - t * dy); if (dd < d) { d = dd; b = i; } }); return b; };
     wrap.addEventListener('pointerdown', e => {
+      if (e.target.closest('[data-k]') || e.target.tagName === 'INPUT') return;      /* boxed values open the editor instead */
       e.preventDefault(); try { wrap.setPointerCapture(e.pointerId); } catch (x) {}
       const p = gp(e);
       if (mode === 'draw') { down = { s: snap(p), cur: snap(p) }; return; }

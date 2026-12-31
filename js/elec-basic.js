@@ -116,7 +116,7 @@ tool({
         <div class="scroll" style="max-height:none"><table class="tb"><thead><tr><th>Part</th><th>From</th><th>To</th><th>Value</th><th></th></tr></thead><tbody id="k-rows"></tbody></table></div>
         <div class="btns" style="margin-top:10px"><button type="button" class="btn" data-add="R">+ Resistor</button><button type="button" class="btn" data-add="V">+ Voltage source</button><button type="button" class="btn" data-add="I">+ Current source</button></div>
         <p class="note">Nodes are numbers. Node 0 is the reference (0 V). A voltage source has its + terminal on the From node. A current source pushes current from From to To.</p></section>
-      <div class="rcol"><section class="pane visual" id="k-vis"></section>
+      <div class="rcol"><section class="pane visual" id="k-vis"><div id="k-visb"></div></section>
       <section class="pane results"><h2>Results</h2><div id="k-res"></div></section></div></div>`;
     const named = () => { const c = { R: 0, V: 0, I: 0 }; return rows.map(r => Object.assign({}, r, { name: r.type + (++c[r.type]), a: parseInt(r.a, 10), b: parseInt(r.b, 10), val: parseEng(r.val) })); };
     const nodeSel = (id, v) => `<select id="${id}" class="inp" style="width:58px;padding:0 4px">${Array.from({ length: 10 }, (_, n) => `<option${n === +v ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
@@ -128,6 +128,7 @@ tool({
     }
     function draw(s, nm) {
       const W = 600, H = 330, n = s.nodes.length, pos = {};
+      const lab = { _lab: {} }; rows.forEach((r, i) => { lab._lab['v' + i] = r.val + ' ' + UN[r.type]; });
       const order = [s.ref, ...s.un];
       order.forEach((nd, k) => { const a = Math.PI / 2 + k * 2 * Math.PI / n; pos[nd] = [W / 2 + 210 * Math.cos(a), H / 2 - 8 + 115 * Math.sin(a)]; });
       const groups = {};
@@ -141,7 +142,7 @@ tool({
         if (o) g += SK.wire(p[0], p[1], sa[0], sa[1]) + SK.wire(q[0], q[1], sb[0], sb[1]);
         /* part() puts + of a source, and the arrow head, at its second point */
         const fromLo = b.r.a === lo, first = b.r.type === 'V' ? (fromLo ? sb : sa) : (fromLo ? sa : sb), second = first === sa ? sb : sa;
-        g += SK.part({ R: 'r', V: 'v', I: 'i' }[b.r.type], first[0], first[1], second[0], second[1], b.r.name, eng(Math.abs(b.i), 'A'));
+        g += SK.part({ R: 'r', V: 'v', I: 'i' }[b.r.type], first[0], first[1], second[0], second[1], `${b.r.name} · ${eng(Math.abs(b.i), 'A', 3)}`, eng(b.r.val, UN[b.r.type]), lab, 'v' + s.br.indexOf(b));
       });
       for (const nd of s.nodes) {
         const p = pos[nd];
@@ -154,10 +155,10 @@ tool({
       store.set(key, rows);
       const nm = named(), res = $('#k-res', root), vis = $('#k-vis', root);
       const badRow = nm.find(r => !isFinite(r.val) || (r.type === 'R' && !(r.val > 0)) || r.a === r.b);
-      if (!nm.length || badRow) { vis.hidden = true; res.innerHTML = `<div class="msg bad">${!nm.length ? 'Add at least one part.' : badRow.name + ' needs a valid value' + (badRow.type === 'R' ? ' above zero' : '') + ' and two different nodes.'}</div>`; return; }
+      if (!nm.length || badRow) { if (!nm.length) vis.hidden = true; res.innerHTML = `<div class="msg bad">${!nm.length ? 'Add at least one part.' : badRow.name + ' needs a valid value' + (badRow.type === 'R' ? ' above zero' : '') + ' and two different nodes.'}</div>`; return; }
       const s = kirchhoffSolve(nm);
       if (s.error) { vis.hidden = true; res.innerHTML = `<div class="msg bad">${s.error}</div>`; return; }
-      vis.hidden = false; vis.innerHTML = draw(s, nm) + '<p class="cap">Orange values on parts are branch current magnitudes. Directions are in the table.</p>';
+      vis.hidden = false; $('#k-visb', root).innerHTML = draw(s, nm) + '<p class="cap">Tap a boxed value to change it. The figure beside each part name is its current; directions are in the table.</p>'; ked.place();
       const sg = x => (x < 0 ? '− ' : '+ ') + eng(Math.abs(x), 'A');
       const kcl = s.un.map(nd => {
         const terms = s.br.filter(b => b.r.a === nd || b.r.b === nd).map(b => `${sg(b.r.a === nd ? b.i : -b.i)} (${b.r.name})`);
@@ -184,6 +185,10 @@ tool({
         ${loops.length ? `<div class="rh" style="margin-top:12px">Kirchhoff's voltage law: drops around each loop sum to zero</div><table class="tb"><tbody>${loops.join('')}</tbody></table>` : ''}
         <details style="margin-top:12px"><summary>Nodal matrix equation (A · x = z)</summary><div class="scroll" style="margin-top:8px">${mat}</div></details>`;
     }
+    const ked = drawingEditor($('#k-vis', root), $('#k-visb', root), {
+      get: k => rows[+k.slice(1)].val,
+      set(k, val) { const i = +k.slice(1), x = parseEng(val), f = $('#k-v-' + i, root); rows[i].val = val; if (f) f.value = val; update(); return isFinite(x) && (rows[i].type !== 'R' || x > 0); }
+    });
     root.addEventListener('input', e => {
       const m = e.target.id.match(/^k-([abv])-(\d+)$/); if (!m) return;
       rows[+m[2]][{ a: 'a', b: 'b', v: 'val' }[m[1]]] = m[1] === 'v' ? e.target.value : +e.target.value; update();

@@ -199,7 +199,7 @@ svg [data-drag]{cursor:ew-resize;touch-action:none}
 svg [data-set]{cursor:pointer}
 .dgin{position:absolute;z-index:3;width:114px;height:38px;padding:0 8px;border:2px solid var(--accent);border-radius:4px;background:var(--surface);color:var(--ink);font:500 16px var(--f-mono);text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.28)}
 .dgin.bad{border-color:var(--bad)}
-.tr-wrap{max-width:780px;touch-action:none;border:1px solid var(--line);border-radius:4px;background:var(--surface);cursor:crosshair;overflow:hidden;user-select:none;-webkit-user-select:none}
+.tr-wrap{position:relative;max-width:780px;touch-action:none;border:1px solid var(--line);border-radius:4px;background:var(--surface);cursor:crosshair;overflow:hidden;user-select:none;-webkit-user-select:none}
 .tr-wrap svg{display:block}
 svg .tr-dot{fill:var(--line)}
 svg .tr-t{stroke:var(--draw)} svg .tr-c{stroke:var(--accent)} svg .tr-0{stroke:var(--ink2)}
@@ -207,6 +207,8 @@ svg line.tr-sel{stroke-dasharray:7 4}
 svg text.tr-lab{font-size:11px;font-weight:500;stroke:var(--surface);stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round}
 svg text.tr-lab.tr-t{fill:var(--draw)} svg text.tr-lab.tr-c{fill:var(--accent)} svg text.tr-lab.tr-0{fill:var(--ink2)}
 svg text.tr-lab.tr-ld{fill:var(--ink)} svg text.tr-lab.tr-rc{fill:var(--good)}
+svg text.tr-ed{font-size:11px;font-weight:500;fill:var(--accent)}
+.simcvw{position:relative}
 svg .tr-def{stroke:var(--ink2);stroke-width:1;stroke-dasharray:4 3;fill:none}
 svg .tr-node{fill:var(--surface);stroke:var(--ink);stroke-width:1.6}
 svg .tr-node.tr-sel{stroke:var(--accent);stroke-width:3.2}

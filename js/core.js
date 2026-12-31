@@ -282,6 +282,30 @@ function calcPage(root, t) {
   paintLay(); paintInputs(); update();
 }
 
+/* Floating editor for boxed values (elements with data-k) in drawings that calcPage does not build.
+   host: a position:relative element that is never re-rendered. body: the element whose contents are redrawn.
+   api.get(k) returns the text to edit; api.set(k, text) applies it, redraws, and returns false if the text is not valid. */
+function drawingEditor(host, body, api) {
+  const dg = document.createElement('input'); let key = null;
+  Object.assign(dg, { className: 'dgin', type: 'text', autocomplete: 'off', spellcheck: false, hidden: true });
+  dg.setAttribute('aria-label', 'Edit value'); host.appendChild(dg);
+  const close = () => { key = null; dg.hidden = true; };
+  function place() {
+    if (!key) return;
+    const el = body.querySelector(`[data-k="${key}"]`); if (!el) { close(); return; }
+    const r = el.getBoundingClientRect(), p = host.getBoundingClientRect();
+    dg.style.left = clamp(r.left - p.left + host.scrollLeft + r.width / 2 - 57, 2, Math.max(2, host.scrollWidth - 118)) + 'px';
+    dg.style.top = clamp(r.top - p.top + host.scrollTop + r.height / 2 - 19, 2, Math.max(2, host.scrollHeight - 40)) + 'px';
+  }
+  const open = k => { key = k; dg.value = api.get(k); dg.hidden = false; dg.classList.remove('bad'); place(); dg.focus(); dg.select(); };
+  dg.addEventListener('input', () => { if (key) dg.classList.toggle('bad', api.set(key, dg.value) === false); });
+  dg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); close(); } });
+  dg.addEventListener('blur', close);
+  body.addEventListener('click', e => { const ed = e.target.closest('[data-k]'); if (ed && body.contains(ed)) open(ed.dataset.k); });
+  body.addEventListener('keydown', e => { const ed = e.target.closest('[data-k]'); if (ed && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(ed.dataset.k); } });
+  return { place, close, open, key: () => key };
+}
+
 function copyText(s) {
   try { navigator.clipboard.writeText(s).then(() => toast('Copied ' + s), () => {}); } catch (e) {}
 }
